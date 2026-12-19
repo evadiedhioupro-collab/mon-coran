@@ -33,13 +33,15 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 #off{background:#16302f;font-size:14px;padding:6px 14px;flex:none}
 @media (display-mode:standalone) and (min-width:700px){nav{padding-top:22px}footer{padding-bottom:20px}}
 </style>
-<nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
+<div id="tb"><nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
 <header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
 <button id="taj" aria-pressed="false" aria-label="Couleurs du tajwid"><u></u><span>Tajwid</span></button>
 <button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
-<div id="off" role="status" hidden></div>
+<div id="off" role="status" hidden></div></div>
 <style>
-main{flex:1;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;position:relative}
+main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+#tb,footer{position:fixed;left:0;right:0;z-index:5;transition:transform .25s ease}#tb{top:0}footer{bottom:0}
+.fs #tb{transform:translateY(-101%)}.fs footer{transform:translateY(101%)}
 .q{font-size:60px;line-height:0;direction:rtl;text-align:center;padding:0 8px;background:repeating-linear-gradient(#0000 0 calc(var(--h) - 1px),var(--line) calc(var(--h) - 1px) var(--h))}
 .big{background:none}
 .q:not(.t) .pg,.q:not(.t) .bsm{font-palette:--w}
@@ -109,4 +111,4 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 </style>
 <dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
-<script type="module" src="app.js?v=5"></script></body></html>
+<script type="module" src="app.js?v=6"></script></body></html>

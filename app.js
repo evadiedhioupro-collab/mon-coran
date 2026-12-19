@@ -19,7 +19,7 @@ const fonts={}, sheet=new CSSStyleSheet(); document.adoptedStyleSheets=[sheet];
 const packs={};async function pack(p){const k=(p-1)/20|0,a=await(packs[k]??=fetch(`pages/${k}.json`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete packs[k];throw e}));return Uint8Array.from(atob(a[(p-1)%20]),c=>c.charCodeAt(0)).buffer}
 function font(p){return fonts[p]??=(async()=>{
   for(const[n,b]of[['w',1],['r',2],['g',3]])sheet.insertRule(`@font-palette-values --${n}{font-family:p${p};base-palette:${b}}`);
-  try{const f=new FontFace('p'+p,APP?`url(f/p${p}.woff2) format("woff2")`:await pack(p));await f.load();document.fonts.add(f)}catch(e){delete fonts[p];throw e}
+  try{const f=new FontFace('p'+p,APP?`url(f/p${p}.woff2?v=2) format("woff2")`:await pack(p));await f.load();document.fonts.add(f)}catch(e){delete fonts[p];throw e}
 })()}
 
 /* ---------- Dessin ---------- */
@@ -41,24 +41,39 @@ function page(p,from=0,to=6235){
 }
 const vEl=(i,r=q)=>r.querySelector(`.v[data-i="${i}"]`);
 
+/* ---------- Plein écran : les barres s'effacent en descendant, reviennent en remontant ---------- */
+const tb=$('tb'),ft=document.querySelector('footer');let py=0,acc=0,lastT=0,touch=false;
+const mesure=()=>{for(const[e,v]of[[tb,'--tp'],[ft,'--bt']])document.documentElement.style.setProperty(v,e.offsetHeight+'px')};
+const barRO=new ResizeObserver(mesure);barRO.observe(tb);barRO.observe(ft);mesure();
+const bars=on=>{acc=0;document.body.classList.toggle('fs',!on);tb.inert=ft.inert=!on};
+const still=()=>{py=m.scrollTop;acc=0}; // après un déplacement fait par l'app, pas par le doigt
+const vr=()=>{const r=m.getBoundingClientRect(),f=document.body.classList.contains('fs'),top=r.top+(f?0:tb.offsetHeight),bottom=r.bottom-(f?0:ft.offsetHeight);return{left:r.left,width:r.width,top,bottom,height:bottom-top}};
+for(const[t,v]of[['touchstart',true],['touchend',false],['touchcancel',false]])m.addEventListener(t,()=>{touch=v;lastT=Date.now()},{passive:true});
+m.addEventListener('wheel',()=>{lastT=Date.now()},{passive:true});
+m.addEventListener('scroll',()=>{const y=m.scrollTop,d=y-py;py=y;
+  if(y<12)return bars(true);
+  if(!touch&&Date.now()-lastT>2500||P||!d)return;
+  acc=d*acc<0?d:acc+d;if(acc>30&&y>60)bars(false);else if(acc<-16)bars(true);
+},{passive:true});
+
 /* ---------- Lecture continue ---------- */
 let cur=q,lo=0,hi=0,busy=false,gen=0;
 function keep(fn){ // garde à l'écran le mot du milieu pendant un changement
   const r=m.getBoundingClientRect();let a=null;
   for(const y of[.5,.35,.65,.2,.8]){a=document.elementFromPoint(r.left+r.width/2,r.top+r.height*y)?.closest('.q i,.q em');if(a)break}
-  const t=a?.getBoundingClientRect().top;fn();if(a?.isConnected)m.scrollTop+=a.getBoundingClientRect().top-t;
+  const t=a?.getBoundingClientRect().top;fn();if(a?.isConnected)m.scrollTop+=a.getBoundingClientRect().top-t;still();
 }
 async function goTo(i,block=0){
   const g=++gen,p=V[i][0];
   try{await Promise.all([font(1),font(p)])}catch{return info("Cette page n'a pas pu se charger. Vérifie ta connexion.")}
   if(g!==gen)return;
-  q.replaceChildren(page(p));lo=hi=p;m.scrollTop=m.scrollLeft=0;
+  q.replaceChildren(page(p));lo=hi=p;bars(true);m.scrollTop=m.scrollLeft=0;still();
   await fill();
   if(g!==gen)return;
   const e=vEl(i),first=S[suraOf(i)][2]===i;
-  let y=e.querySelector('i').getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop;
-  if(first){const h=e.closest('.bl'),hs=[...h.querySelectorAll('h2')].filter(x=>x.compareDocumentPosition(e)&4).pop();if(hs)y=hs.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop}
-  m.scrollTop=y;C.vid=i;where(i);save();
+  let y=e.querySelector('i').getBoundingClientRect().top-vr().top+m.scrollTop;
+  if(first){const h=e.closest('.bl'),hs=[...h.querySelectorAll('h2')].filter(x=>x.compareDocumentPosition(e)&4).pop();if(hs)y=hs.getBoundingClientRect().top-vr().top+m.scrollTop}
+  m.scrollTop=y;still();C.vid=i;where(i);save();
 }
 async function fill(){
   if(busy)return;busy=true;const g=gen;
@@ -70,7 +85,7 @@ async function fill(){
 }
 let st=0;
 m.addEventListener('scroll',()=>{if(cur!==q||st)return;st=setTimeout(()=>{st=0;if(cur!==q)return;fill();
-  const r=m.getBoundingClientRect();for(const y of[.3,.45,.15,.6]){const v=document.elementFromPoint(r.left+r.width/2,r.top+r.height*y)?.closest('#q .v');if(v){C.vid=+v.dataset.i;where(C.vid);save();break}}},120)},{passive:true});
+  const r=vr();for(const y of[.3,.45,.15,.6]){const v=document.elementFromPoint(r.left+r.width/2,r.top+r.height*y)?.closest('#q .v');if(v){C.vid=+v.dataset.i;where(C.vid);save();break}}},120)},{passive:true});
 function where(i){const s=suraOf(i);$('sn').textContent=`${s+1}. ${S[s][0]}`;$('si').textContent=`Juz ${juzOf(i)+1}, page ${V[i][0]}`+(cur===rq&&ayaOf(i)>1?`, dès le verset ${ayaOf(i)}`:'');if(cur===q&&!run&&s!==ps)range(s)}
 
 /* ---------- Zoom ---------- */
@@ -84,7 +99,7 @@ function grab(x,y){const r=m.getBoundingClientRect();x+=r.left;y+=r.top;let w=do
   if(!w)return null;const b=w.getBoundingClientRect();return{w,fx:(x-b.left)/b.width,fy:(y-b.top)/b.height}}
 function zoom(size,x=m.clientWidth/2,y=m.clientHeight/2,a=grab(x,y)){
   C.size=Math.max(14,Math.min(3000,size));if(Math.abs(C.size-base())>.01)C.auto=false;apply();if(!a)return;
-  const r=m.getBoundingClientRect(),c=a.w.getBoundingClientRect();m.scrollTop+=c.top+a.fy*c.height-y-r.top;m.scrollLeft+=c.left+a.fx*c.width-x-r.left;
+  const r=m.getBoundingClientRect(),c=a.w.getBoundingClientRect();m.scrollTop+=c.top+a.fy*c.height-y-r.top;m.scrollLeft+=c.left+a.fx*c.width-x-r.left;still();
 }
 $('zi').onclick=()=>{zoom(C.size*1.2);snap(.08);save()};$('zo').onclick=()=>{zoom(C.size/1.2);snap(.08);save();if(cur===q)fill()};
 let P=null,raf=0,pinchEnd=0;const two=e=>{const[a,b]=e.touches,r=m.getBoundingClientRect();return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top}};
@@ -126,7 +141,7 @@ function stop(){clearTimeout(timer);au.pause();run=null;mark(-1);show()}
 function start(a,b,all){clearTimeout(timer);msg='';run={a,b,all,n:a,i:1,j:1,on:true};step()}
 async function step(){
   const i=run.n;if(cur===q&&!vEl(i))await goTo(i);if(!run)return;mark(i);
-  const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),r=m.getBoundingClientRect();if(b.top<r.top||b.bottom>r.bottom)m.scrollTop+=b.top-r.top-12}
+  const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),r=vr();if(b.top<r.top||b.bottom>r.bottom){m.scrollTop+=b.top-r.top-12;still()}}
   if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
   second=false;play(url(i));show();
 }
@@ -165,7 +180,7 @@ async function drawDay(){
   $('ds').textContent=`${S[s][0]}, verset ${ayaOf(i)}`+(C.lu.length?` · ${C.lu.length} lu${C.lu.length>1?'s':''}`:'');
   $('dp').disabled=day===0;$('lu').setAttribute('aria-pressed',C.lu.includes(day));where(i);
   try{await font(p)}catch{$('ds').textContent="Le verset n'a pas pu se charger. Vérifie ta connexion.";return}
-  if(g!==day)return;dq.innerHTML=head(s).replace(/<div.*<\/div>/,'')+inPg(p,verse(i));m.scrollTop=0;
+  if(g!==day)return;dq.innerHTML=head(s).replace(/<div.*<\/div>/,'')+inPg(p,verse(i));m.scrollTop=0;still();
 }
 $('dp').onclick=()=>{day--;msg='';stop();drawDay()};$('dn').onclick=()=>{day++;msg='';stop();drawDay()};
 $('lu').onclick=()=>{C.lu=C.lu.includes(day)?C.lu.filter(x=>x!==day):[...C.lu,day];save();drawDay()};
@@ -178,7 +193,7 @@ const vid=w=>S[w.surah-1][2]+w.ayah-1,wEl=w=>vEl(vid(w),rq)?.querySelector(`i[da
 async function passage(){ // sourate vide à partir du verset choisi
   const g=++rg,s=suraOf(C.rv);rend=S[s][2]+S[s][1]-1;errs.clear();done=0;curW=null;log();where(C.rv);
   const p=V[C.rv][0];try{await Promise.all([font(1),font(p)])}catch{$('r2').textContent="La page n'a pas pu se charger.";return}
-  if(g!==rg)return;rq.replaceChildren(page(p,C.rv,rend));rlast=p;m.scrollTop=0;more(p+1);say();
+  if(g!==rg)return;rq.replaceChildren(page(p,C.rv,rend));rlast=p;bars(true);m.scrollTop=0;still();more(p+1);say();
 }
 async function more(to){to=Math.min(to,V[rend][0]);const g=rg;while(rlast<to){const p=rlast+1;try{await font(p)}catch{return}if(g!==rg||rlast>=p)return;rq.append(page(p,C.rv,rend));rlast=p}}
 function beep(){try{const c=beep.c??=new AudioContext();c.resume();[[520,0],[390,.13]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(0,c.currentTime+t);g.gain.linearRampToValueAtTime(.35,c.currentTime+t+.015);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch{}}
@@ -189,7 +204,7 @@ function reveal(a,b){ // dévoile les mots reconnus
     for(const e of v.querySelectorAll('i')){const w={surah:a.surah,ayah:ayaOf(i),word:+e.dataset.w};if(cmp(w,a)>=0&&cmp(w,b)<=0&&!e.classList.contains('ok')){e.classList.remove('aid');e.classList.add('sh','ok');done++}}}
 }
 function follow(x){if(!x)return;curW?.classList.remove('cu');curW=x;x.classList.add('cu');
-  const b=x.getBoundingClientRect(),r=m.getBoundingClientRect();if(b.bottom>r.bottom-r.height*.2||b.top<r.top)m.scrollTop+=b.top-r.top-r.height*.3}
+  const b=x.getBoundingClientRect(),r=vr();if(b.bottom>r.bottom-r.height*.2||b.top<r.top){m.scrollTop+=b.top-r.top-r.height*.3;still()}}
 async function hint(all){ // montre le mot (ou le verset) suivant
   const L=[...rq.querySelectorAll('.v i')];let k=L.findLastIndex(e=>e.classList.contains('sh'))+1;if(k>=L.length)return;
   const v=L[k].closest('.v');do{L[k].classList.add('sh','aid');k++}while(all&&L[k]?.closest('.v')===v);
@@ -277,7 +292,7 @@ async function tab(k){
   if([q,dq,rq][k]===cur)return;if(demo)endDemo();if(sess)await stopRec(); if(cur===q)keepTop=m.scrollTop; stop();
   cur=[q,dq,rq][k];[q,dq,rq].forEach(e=>e.hidden=e!==cur);$('d1').hidden=k===2;$('d2').hidden=k!==1;$('d3').hidden=k!==2;for(const f of['a','b','all'])$('f-'+f).hidden=k===1;msg='';show();
   $('set').hidden=true;$('rep').setAttribute('aria-expanded',false);['t1','t2','t3'].forEach((e,j)=>$(e).setAttribute('aria-pressed',j===k));
-  if(k===0){where(C.vid);q.firstChild?m.scrollTop=keepTop:goTo(C.vid)}
+  if(k===0){where(C.vid);q.firstChild?(m.scrollTop=keepTop,still()):goTo(C.vid)}bars(true);
   if(k===1){day=today();drawDay()}
   if(k===2){hid($('eye').getAttribute('aria-pressed')==='true');$('rt').setAttribute('aria-checked',C.rt);rq.firstChild?(where(C.rv),log(),say()):passage();
     if(APP)need().then(x=>{M0=x;if(C.eng&&!til)engine().then(()=>{if(!sess&&!wait)say()},()=>{if(!wait)say()})}).catch(()=>{})}
@@ -288,11 +303,12 @@ async function tab(k){
 async function offline(){
   if(!APP||!('serviceWorker'in navigator))return;
   await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;navigator.storage?.persist?.();
-  const c=await caches.open('coran-pages-1'),have=new Set((await c.keys()).map(r=>r.url)),todo=[];
-  for(let p=1;p<=604;p++){const u=new URL(`f/p${p}.woff2`,location).href;if(!have.has(u))todo.push(u)}
-  if(!todo.length)return;let n=604-todo.length,bad=0;const o=$('off');o.hidden=false;
+  const c=await caches.open('coran-pages-2'),have=new Set((await c.keys()).map(r=>r.url)),todo=[];
+  for(let p=1;p<=604;p++){const u=new URL(`f/p${p}.woff2?v=2`,location).href;if(!have.has(u))todo.push(u)}
+  if(!todo.length){caches.delete('coran-pages-1');return}let n=604-todo.length,bad=0;const o=$('off');o.hidden=false;
   const work=async()=>{while(todo.length&&bad<5){const u=todo.pop();try{const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r);n++}catch{bad++}o.textContent=`Enregistrement du Coran sur l'appareil : page ${n} sur 604`}};
   await Promise.all([work(),work(),work(),work()]);
+  if(n===604)caches.delete('coran-pages-1');
   o.textContent=n===604?'Tout le Coran est enregistré, tu peux lire sans connexion.':"Enregistrement interrompu, il reprendra à la prochaine ouverture avec internet.";setTimeout(()=>o.hidden=true,6000);
 }
 apply();tint();goTo(C.vid).then(()=>offline().catch(()=>{}));
