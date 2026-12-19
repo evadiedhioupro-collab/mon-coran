@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon Coran</title>
+<meta name="claude:search" content="Lecteur du Coran complet en arabe, écriture du mushaf de Médine en blanc sur fond noir, couleurs du tajwid, zoom libre, menu défilant par sourate, verset, juz ou page. Écoute et répétition des versets, verset du jour à lire et récitation de mémoire avec détection des erreurs. Application de lecture et de mémorisation du Coran.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon Coran"><meta name="theme-color" content="#232323">
+<style>
+:root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#5cc6c9;--ok:#58d898;--bad:#ff5c62;--h:2.2em}
+@font-face{font-family:noms;src:url(names.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:var(--btn);border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+[hidden]{display:none!important}
+small{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav{background:var(--bar);display:flex;gap:4px;padding:6px 10px 0;flex:none}
+nav button{flex:1;padding:0 4px;background:none;color:var(--mut);border-radius:10px 10px 0 0;border-bottom:3px solid #0000}
+nav button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--go)}
+header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px 10px;flex:none}
+#su{flex:1;text-align:start;display:flex;align-items:center;gap:8px;line-height:1.2;padding:4px 12px}
+#su span{flex:1}#su b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#su small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#su svg{width:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+#taj{display:flex;align-items:center;gap:8px;border:1.5px solid #0000}
+#taj u{width:18px;height:18px;border-radius:50%;background:#6d7276}
+#taj[aria-pressed=true]{border-color:var(--ink)}#taj[aria-pressed=true] u{background:conic-gradient(#2b738b 0 12.5%,#5aa44e 0 25%,#39a2dc 0 37.5%,#a4a395 0 50%,#cc931d 0 62.5%,#ff7200 0 75%,#ff1900 0 87.5%,#ae250f 0)}
+.z{font-size:17px;padding:0 10px}.z+.z{font-size:22px}
+@media(max-width:480px){#taj span{display:none}#taj{padding:0 12px}}
+#off{background:#16302f;font-size:14px;padding:6px 14px;flex:none}
+</style>
+<nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
+<header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
+<button id="taj" aria-pressed="false" aria-label="Couleurs du tajwid"><u></u><span>Tajwid</span></button>
+<button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
+<div id="off" role="status" hidden></div>
+<style>
+main{flex:1;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;position:relative}
+.q{font-size:60px;line-height:0;direction:rtl;text-align:center;padding:0 8px;background:repeating-linear-gradient(#0000 0 calc(var(--h) - 1px),var(--line) calc(var(--h) - 1px) var(--h))}
+.big{background:none}
+.q:not(.t) .pg,.bsm{font-palette:--w}
+.q h2{margin:0;height:var(--h);font:400 1em/1 noms;font-size:1em;display:flex;direction:ltr;justify-content:center;align-items:center}
+.q h2 span{font-size:1.45em;line-height:1}
+.bsm{display:block;height:var(--h);white-space:nowrap}
+.v{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.q i,.q em{font-style:normal;display:inline-block;height:var(--h);line-height:var(--h);vertical-align:top;margin-inline:.015em;white-space:nowrap}
+.k{font-weight:400;white-space:nowrap}.big .k{white-space:normal}
+.q em{position:relative;margin-inline:.03em}
+.q em::before{content:"";position:absolute;left:calc(50% + .066em);top:calc(1.25em + 0px);width:.94em;height:.94em;margin:-.47em;border:max(1.5px,.026em) solid;border-radius:50%;z-index:-1}
+.q{isolation:isolate}
+.on em::before{background:#16480f}.on i{background:#5cc6c91f;margin-inline:0;padding-inline:.015em}
+#dq .v{cursor:auto}
+</style>
+<main id="m"><div id="q" class="q"></div><div id="dq" class="q" hidden></div><div id="rq" class="q" hidden></div></main>
+<style>
+footer{background:var(--bar);flex:none;padding:10px 12px}
+.d{display:flex;align-items:center;gap:12px}
+.d p{margin:0;flex:1}.d p small{display:block}
+.rd{width:56px;height:56px;border:3px solid var(--ink);border-radius:50%;padding:0;display:grid;place-items:center;flex:none;background:none}
+.rd svg{width:24px;height:24px;fill:currentColor}
+.tg[aria-expanded=true],.tg[aria-pressed=true]{background:var(--go);color:#062224}
+#set{padding-bottom:12px}
+#set .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#set .g div{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+#set label{grid-column:1/-1;color:var(--mut);font-size:14px}
+#set .g button{padding:0;font-size:26px;color:var(--go);background:none}
+#set output{font-size:20px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;line-height:1.2;padding:6px}
+.ar{font-size:30px;line-height:1;padding:0}#d2 p{text-align:center}
+#mic{border-color:var(--ok);color:var(--ok)}#mic.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+#pb{height:6px;border-radius:3px;background:#444;overflow:hidden;margin-bottom:10px}#pb i{display:block;height:100%;width:0;background:var(--ok)}
+#log{max-height:34vh;overflow:auto;margin:0 0 10px;padding:0;list-style:none}
+#log li{border-top:1px solid var(--line);padding:8px 2px;display:flex;gap:12px;align-items:center}
+#log .w{font-size:34px;line-height:1.7;flex:none;direction:rtl}#log .mem .w{font-palette:--r}#log .pro .w{font-palette:--w;border-bottom:3px solid #ff9a3d}
+#rq{--x:1}#rq .pg{font-palette:--w}
+#rq.hid i{visibility:hidden}#rq.hid i.sh{visibility:visible}
+#rq i.ok{font-palette:--g}#rq i.bad{font-palette:--r}#rq i.pro{background:linear-gradient(#ff9a3d 0 0) 50% 88%/86% .055em no-repeat}
+</style>
+<footer>
+<div id="set" hidden><div class="seg" id="rec" role="group" aria-label="Récitateur"></div><div class="g" id="stp"></div></div>
+<div class="d" id="d1"><button class="rd" id="pl" aria-label="Écouter le passage"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
+<p aria-live="polite"><span id="l1"></span><small id="l2"></small></p><button class="tg" id="rep" aria-expanded="false" aria-controls="set">Répéter</button></div>
+<div class="d" id="d2" hidden><button class="ar" id="dp" aria-label="Verset de la veille">‹</button><p><span id="dl"></span><small id="ds"></small></p><button class="ar" id="dn" aria-label="Verset du lendemain">›</button><button class="tg" id="lu" aria-pressed="false">Je l'ai lu</button></div>
+<div id="d3" hidden><ul id="log"></ul><div id="pb" hidden><i></i></div>
+<div class="d"><button class="rd" id="mic" aria-label="Réciter"><svg viewBox="0 0 24 24"><path id="mi" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button>
+<p aria-live="polite"><span id="r1"></span><small id="r2"></small></p><button class="tg" id="rt" aria-pressed="true">Tajwid</button><button class="tg" id="eye" aria-pressed="false">Voir</button></div></div>
+</footer>
+<style>
+dialog{border:0;padding:14px;width:min(560px,calc(100vw - 20px));background:#17191d;color:var(--ink);border-radius:20px;margin:70px auto auto}
+dialog::backdrop{background:#000a}
+#wh{display:grid;grid-template-columns:62px minmax(0,1fr) 54px 62px;gap:6px;text-align:center}
+#wh>small{text-align:center}
+.wl{height:260px;overflow-y:scroll;scroll-snap-type:y mandatory;padding-block:108px;scrollbar-width:none;background:linear-gradient(#333 0 0) 0 50%/100% 44px no-repeat;border-radius:10px;overscroll-behavior:contain;-webkit-mask:linear-gradient(#0000,#000 40%,#000 60%,#0000);mask:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
+.wl::-webkit-scrollbar{display:none}
+.wl div{height:44px;line-height:44px;scroll-snap-align:center;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-variant-numeric:tabular-nums}
+dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color:#062224;font-weight:600}
+</style>
+<dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
+<div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
+<script type="module" src="app.js"></script></body></html>
