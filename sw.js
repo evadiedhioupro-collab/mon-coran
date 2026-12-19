@@ -9,5 +9,5 @@ self.addEventListener('fetch',e=>{
   if(u.hostname==='tilawa.dev'&&u.pathname.includes('/runtime/'))return e.respondWith(first(ENG,r));
   if(u.origin!==location.origin)return;
   if(/\/f\/p\d+\.woff2$/.test(u.pathname))return e.respondWith(first(PAGES,r));
-  e.respondWith((async()=>{const c=await caches.open(APPC);try{const a=new AbortController(),t=setTimeout(()=>a.abort(),4000),x=await fetch(r,{signal:a.signal});clearTimeout(t);if(x.ok)c.put(r,x.clone());return x}catch{return(await c.match(r,{ignoreSearch:true}))||(r.mode==='navigate'?c.match('./'):Response.error())}})());
+  e.respondWith((async()=>{const c=await caches.open(APPC);try{const a=new AbortController(),t=setTimeout(()=>a.abort(),4000),x=await fetch(r,{signal:a.signal,cache:'no-cache'});clearTimeout(t);if(x.ok)c.put(r,x.clone());return x}catch{return(await c.match(r,{ignoreSearch:true}))||(r.mode==='navigate'?c.match('./'):Response.error())}})());
 });

@@ -41,7 +41,7 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 main{flex:1;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;position:relative}
 .q{font-size:60px;line-height:0;direction:rtl;text-align:center;padding:0 8px;background:repeating-linear-gradient(#0000 0 calc(var(--h) - 1px),var(--line) calc(var(--h) - 1px) var(--h))}
 .big{background:none}
-.q:not(.t) .pg,.bsm{font-palette:--w}
+.q:not(.t) .pg,.q:not(.t) .bsm{font-palette:--w}
 .q h2{margin:0;height:var(--h);font:400 1em/1 noms;font-size:1em;display:flex;direction:ltr;justify-content:center;align-items:center}
 .q h2 span{font-size:1.45em;line-height:1}
 .bsm{display:block;height:var(--h);white-space:nowrap}
@@ -52,7 +52,6 @@ main{flex:1;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscro
 .q em::before{content:"";position:absolute;left:calc(50% + .066em);top:calc(1.25em + 0px);width:.94em;height:.94em;margin:-.47em;border:max(1.5px,.026em) solid;border-radius:50%;z-index:-1}
 .q{isolation:isolate}
 .on em::before{background:#16480f}.on i{background:#5cc6c91f;margin-inline:0;padding-inline:.015em}
-#dq .v{cursor:auto}
 </style>
 <main id="m"><div id="q" class="q"></div><div id="dq" class="q" hidden></div><div id="rq" class="q" hidden></div></main>
 <style>
@@ -69,24 +68,30 @@ footer{background:var(--bar);flex:none;padding:10px 12px}
 #set .g button{padding:0;font-size:26px;color:var(--go);background:none}
 #set output{font-size:20px;font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;line-height:1.2;padding:6px}
-.ar{font-size:30px;line-height:1;padding:0}#d2 p{text-align:center}
-#mic{border-color:var(--ok);color:var(--ok)}#mic.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+#d2{margin-bottom:10px}.ar{font-size:30px;line-height:1;padding:0}#d2 p{text-align:center}
+#mic{width:68px;height:68px;border:0;background:var(--ok);color:#06281a}#mic svg{width:32px;height:32px}#mic.rec{background:var(--bad);color:#fff}
+#d3 .d{gap:8px}#d3 .st{margin:0 2px 8px;text-align:center}
+#eb{border-radius:22px;white-space:nowrap}.gp{display:flex;background:var(--btn);border-radius:22px;margin-inline-end:auto}.gp button{background:none;border-radius:22px;padding:0;width:48px;display:grid;place-items:center}
+.gp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gp button[aria-pressed=true]{background:var(--ok);color:#06281a}
 #pb{height:6px;border-radius:3px;background:#444;overflow:hidden;margin-bottom:10px}#pb i{display:block;height:100%;width:0;background:var(--ok)}
-#log{max-height:34vh;overflow:auto;margin:0 0 10px;padding:0;list-style:none}
-#log li{border-top:1px solid var(--line);padding:8px 2px;display:flex;gap:12px;align-items:center}
-#log .w{font-size:34px;line-height:1.7;flex:none;direction:rtl}#log .mem .w{font-palette:--r}#log .pro .w{font-palette:--w;border-bottom:3px solid #ff9a3d}
-#rq{--x:1}#rq .pg{font-palette:--w}
-#rq.hid i{visibility:hidden}#rq.hid i.sh{visibility:visible}
-#rq i.ok{font-palette:--g}#rq i.bad{font-palette:--r}#rq i.pro{background:linear-gradient(#ff9a3d 0 0) 50% 88%/86% .055em no-repeat}
+#er{max-height:42vh;overflow:auto;margin-bottom:10px}#er h3{font-size:16px;margin:14px 2px 6px;display:flex;align-items:center;justify-content:space-between}#er .sw{display:flex;align-items:center;gap:12px;width:100%;text-align:start}#er .sw span{flex:1}
+#er .sw u{width:46px;height:28px;border-radius:14px;background:#6d7276;position:relative;flex:none}#er .sw u::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}#er .sw[aria-checked=true] u{background:var(--ok)}#er .sw[aria-checked=true] u::after{left:21px}
+.lg{margin:0;padding:0;list-style:none}.lg li{border-top:1px solid var(--line);padding:6px 2px;display:flex;gap:12px;align-items:center}.lg li>span:nth-child(2){flex:1}
+.lg .w{font-size:34px;line-height:1.7;flex:none;direction:rtl}.lg .mem .w{font-palette:--r}.lg .pro .w{font-palette:--w;border-bottom:3px solid #ff9a3d}
+#rq.hid .v i{visibility:hidden}#rq.hid .v i.sh{visibility:visible}#rq i.aid{opacity:.55}
+#rq:not(.t) i.ok{font-palette:--g}#rq i.cu{background:linear-gradient(var(--ok) 0 0) 50% 88%/86% .055em no-repeat}#rq i.pro{background:linear-gradient(#ff9a3d 0 0) 50% 88%/86% .055em no-repeat}#rq i.bad{font-palette:--r;background:linear-gradient(var(--bad) 0 0) 50% 88%/86% .055em no-repeat}
 </style>
 <footer>
 <div id="set" hidden><div class="seg" id="rec" role="group" aria-label="Récitateur"></div><div class="g" id="stp"></div></div>
+<div class="d" id="d2" hidden><button class="ar" id="dp" aria-label="Verset de la veille">‹</button><p><span id="dl"></span><small id="ds"></small></p><button class="ar" id="dn" aria-label="Verset du lendemain">›</button><button class="tg" id="lu" aria-pressed="false">Je l'ai lu</button></div>
 <div class="d" id="d1"><button class="rd" id="pl" aria-label="Écouter le passage"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
 <p aria-live="polite"><span id="l1"></span><small id="l2"></small></p><button class="tg" id="rep" aria-expanded="false" aria-controls="set">Répéter</button></div>
-<div class="d" id="d2" hidden><button class="ar" id="dp" aria-label="Verset de la veille">‹</button><p><span id="dl"></span><small id="ds"></small></p><button class="ar" id="dn" aria-label="Verset du lendemain">›</button><button class="tg" id="lu" aria-pressed="false">Je l'ai lu</button></div>
-<div id="d3" hidden><ul id="log"></ul><div id="pb" hidden><i></i></div>
-<div class="d"><button class="rd" id="mic" aria-label="Réciter"><svg viewBox="0 0 24 24"><path id="mi" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button>
-<p aria-live="polite"><span id="r1"></span><small id="r2"></small></p><button class="tg" id="rt" aria-pressed="true">Tajwid</button><button class="tg" id="eye" aria-pressed="false">Voir</button></div></div>
+<div id="d3" hidden>
+<div id="er" hidden><button class="sw" id="rt" role="switch" aria-checked="true"><span>Corriger aussi le tajwid</span><u></u></button><h3>Cette récitation</h3><ul class="lg" id="log"></ul><h3 id="ph">Récitations passées<button id="ef">Effacer</button></h3><ul class="lg" id="past"></ul></div>
+<div id="pb" hidden><i></i></div><p class="st" aria-live="polite"><span id="r1"></span><small id="r2"></small></p>
+<div class="d"><button class="tg" id="eb" aria-expanded="false" aria-controls="er">Erreurs</button>
+<div class="gp"><button id="eye" aria-pressed="true" aria-label="Cacher les mots"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg></button><button id="nw" aria-label="Montrer le mot suivant"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="nv" aria-label="Montrer le verset suivant"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M19 5l-7 7 7 7"/></svg></button></div>
+<button class="rd" id="mic" aria-label="Réciter"><svg viewBox="0 0 24 24"><path id="mi" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button></div></div>
 </footer>
 <style>
 dialog{border:0;padding:14px;width:min(560px,calc(100vw - 20px));background:#17191d;color:var(--ink);border-radius:20px;margin:70px auto auto}
@@ -100,4 +105,4 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 </style>
 <dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js?v=3"></script></body></html>
