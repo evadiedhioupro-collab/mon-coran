@@ -2,7 +2,7 @@ import {S,V,M,JZ,D} from './data.js';
 const $=i=>document.getElementById(i), m=$('m'), q=$('q'), dq=$('dq'), rq=$('rq'), KEY='mon-coran';
 // Installée = servie depuis son propre hébergement. Dans Claude, le son et le micro extérieurs sont bloqués.
 const APP=/github\.io$|^localhost$|^127\./.test(location.hostname);
-let C={size:Math.max(34,Math.min(84,innerWidth/10)),taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],hist:[],rt:true,eng:false,rv:6221};
+let C={size:40,auto:true,taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],hist:[],rt:true,eng:false,rv:6221};
 try{Object.assign(C,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch{}};
 
@@ -36,8 +36,8 @@ const head=s=>`<h2 aria-label="Sourate ${S[s][0]}"><span aria-hidden="true">${St
 const inPg=(p,h)=>`<span class="pg" style="font-family:p${p}">${h}</span>`;
 function page(p,from=0,to=6235){
   let h='',run='';
-  for(let i=Math.max(from,PV[p][0]);i<=Math.min(to,PV[p][1]);i++){const s=suraOf(i);if(S[s][2]===i){if(run)h+=inPg(p,run);run='';h+=head(s)}run+=verse(i)+'<wbr>'}
-  const e=document.createElement('span');e.className='bl';e.dataset.p=p;e.innerHTML=h+inPg(p,run);return e;
+  for(let i=Math.max(from,PV[p][0]);i<=Math.min(to,PV[p][1]);i++){const s=suraOf(i);if(S[s][2]===i){if(run)h+=inPg(p,run);run='';h+=head(s)}run+=i?verse(i)+'<wbr>':`<span class="fx">${verse(0)}</span>`}
+  const e=document.createElement('span');e.className='bl';e.dataset.p=p;e.innerHTML=h+inPg(p,run)+`<div class="pf" aria-label="Page ${p}"><span>${String(p).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c])}</span></div>`;return e;
 }
 const vEl=(i,r=q)=>r.querySelector(`.v[data-i="${i}"]`);
 
@@ -74,20 +74,23 @@ m.addEventListener('scroll',()=>{if(cur!==q||st)return;st=setTimeout(()=>{st=0;i
 function where(i){const s=suraOf(i);$('sn').textContent=`${s+1}. ${S[s][0]}`;$('si').textContent=`Juz ${juzOf(i)+1}, page ${V[i][0]}`+(cur===rq&&ayaOf(i)>1?`, dès le verset ${ayaOf(i)}`:'');if(cur===q&&!run&&s!==ps)range(s)}
 
 /* ---------- Zoom ---------- */
-function apply(){for(const e of[q,dq,rq]){e.style.fontSize=C.size+'px';e.classList.toggle('big',C.size>m.clientWidth/5)}}
+// Taille de base : celle qui donne les mêmes lignes que Qur'an Majeed, quelle que soit la largeur de l'écran
+const base=()=>(m.clientWidth-(innerWidth>=700?48:16))*.0805;
+const snap=t=>{C.auto=Math.abs(C.size/base()-1)<t;if(C.auto){const a=grab(m.clientWidth/2,m.clientHeight/2);zoom(base(),m.clientWidth/2,m.clientHeight/2,a)}};
+function apply(){if(C.auto)C.size=base();for(const e of[q,dq,rq]){e.style.fontSize=C.size+'px';e.classList.toggle('big',C.size>m.clientWidth/5)}}
 let anc=null;
 function grab(x,y){const r=m.getBoundingClientRect();x+=r.left;y+=r.top;let w=document.elementFromPoint(x,y)?.closest('.q i,.q em');
   if(!w){let best=1e9;for(const e of cur.querySelectorAll('i')){const b=e.getBoundingClientRect();if(b.bottom<r.top||b.top>r.bottom)continue;const d=Math.hypot(Math.max(b.left-x,0,x-b.right),3*Math.max(b.top-y,0,y-b.bottom));if(d<best){best=d;w=e}}}
   if(!w)return null;const b=w.getBoundingClientRect();return{w,fx:(x-b.left)/b.width,fy:(y-b.top)/b.height}}
 function zoom(size,x=m.clientWidth/2,y=m.clientHeight/2,a=grab(x,y)){
-  C.size=Math.max(14,Math.min(3000,size));apply();if(!a)return;
+  C.size=Math.max(14,Math.min(3000,size));if(Math.abs(C.size-base())>.01)C.auto=false;apply();if(!a)return;
   const r=m.getBoundingClientRect(),c=a.w.getBoundingClientRect();m.scrollTop+=c.top+a.fy*c.height-y-r.top;m.scrollLeft+=c.left+a.fx*c.width-x-r.left;
 }
-$('zi').onclick=()=>{zoom(C.size*1.2);save()};$('zo').onclick=()=>{zoom(C.size/1.2);save();if(cur===q)fill()};
+$('zi').onclick=()=>{zoom(C.size*1.2);snap(.08);save()};$('zo').onclick=()=>{zoom(C.size/1.2);snap(.08);save();if(cur===q)fill()};
 let P=null,raf=0,pinchEnd=0;const two=e=>{const[a,b]=e.touches,r=m.getBoundingClientRect();return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top}};
 m.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();const t=two(e);P={...t,s:C.size,a:grab(t.x,t.y)}}},{passive:false});
 m.addEventListener('touchmove',e=>{if(P&&e.touches.length===2){e.preventDefault();const t=two(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>P&&zoom(P.s*t.d/P.d,t.x,t.y,P.a))}},{passive:false});
-m.addEventListener('touchend',e=>{if(P&&e.touches.length<2){P=null;pinchEnd=Date.now();save();if(cur===q)fill()}});
+m.addEventListener('touchend',e=>{if(P&&e.touches.length<2){P=null;pinchEnd=Date.now();snap(.04);save();if(cur===q)fill()}});
 for(const g of['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
 m.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();const r=m.getBoundingClientRect();zoom(C.size*Math.exp(-e.deltaY/150),e.clientX-r.left,e.clientY-r.top);save()}},{passive:false});
 addEventListener('resize',()=>{apply();if(cur===q)fill()});

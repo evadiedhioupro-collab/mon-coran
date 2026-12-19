@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon Coran"><meta name="theme-color" content="#232323">
 <style>
-:root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#5cc6c9;--ok:#58d898;--bad:#ff5c62;--h:2.2em}
+:root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#5cc6c9;--ok:#58d898;--bad:#ff5c62;--h:2.28em}
 @font-face{font-family:noms;src:url(names.woff2) format("woff2")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -31,6 +31,7 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 .z{font-size:17px;padding:0 10px}.z+.z{font-size:22px}
 @media(max-width:480px){#taj span{display:none}#taj{padding:0 12px}}
 #off{background:#16302f;font-size:14px;padding:6px 14px;flex:none}
+@media (display-mode:standalone) and (min-width:700px){nav{padding-top:22px}footer{padding-bottom:20px}}
 </style>
 <nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
 <header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
@@ -43,11 +44,14 @@ main{flex:1;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscro
 .big{background:none}
 .q:not(.t) .pg,.q:not(.t) .bsm{font-palette:--w}
 .q h2{margin:0;height:var(--h);font:400 1em/1 noms;font-size:1em;display:flex;direction:ltr;justify-content:center;align-items:center}
-.q h2 span{font-size:1.45em;line-height:1}
-.bsm{display:block;height:var(--h);white-space:nowrap}
+.q h2 span{font-size:1.82em;line-height:1}
+.bl,.bsm,.fx{display:block}
+.pf{height:var(--h);display:flex;align-items:center;justify-content:center;gap:10px;color:#9a9a9a}.big .pf{height:96px}
+.pf::before,.pf::after{content:"";height:1px;width:min(22%,170px);background:linear-gradient(to left,#8a8a8a,#0000)}.pf::after{background:linear-gradient(to right,#8a8a8a,#0000)}
+.pf span{font:500 clamp(15px,.42em,30px)/1 "Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",serif;color:var(--ink);border:1px solid #8a8a8a;border-radius:1em;padding:.5em 1.5em}
 .v{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .q i,.q em{font-style:normal;display:inline-block;height:var(--h);line-height:var(--h);vertical-align:top;margin-inline:.015em;white-space:nowrap}
-.k{font-weight:400;white-space:nowrap}.big .k{white-space:normal}
+.k{font-weight:400}@media(min-width:700px){.q{padding-inline:24px}}.big{padding-inline:8px}
 .q em{position:relative;margin-inline:.03em}
 .q em::before{content:"";position:absolute;left:calc(50% + .066em);top:calc(1.25em + 0px);width:.94em;height:.94em;margin:-.47em;border:max(1.5px,.026em) solid;border-radius:50%;z-index:-1}
 .q{isolation:isolate}
@@ -105,4 +109,4 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 </style>
 <dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
-<script type="module" src="app.js?v=3"></script></body></html>
+<script type="module" src="app.js?v=5"></script></body></html>
