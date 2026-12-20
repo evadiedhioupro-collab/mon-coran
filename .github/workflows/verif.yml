@@ -1,0 +1,39 @@
+name: Verifier les recitations
+on:
+  push:
+    branches: [verif]
+permissions:
+  contents: write
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils (antivirus, ffmpeg)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clamav ffmpeg file > /dev/null
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam && echo FRESHCLAM_OK > freshclam.txt || echo FRESHCLAM_KO > freshclam.txt
+          cat freshclam.txt
+      - name: Telecharger, analyser, comparer
+        run: |
+          git show origin/main:data.js > /tmp/data.mjs || git fetch -q origin main && git show FETCH_HEAD:data.js > /tmp/data.mjs
+          node -e "import('/tmp/data.mjs').then(m=>require('fs').writeFileSync('/tmp/nb.json',JSON.stringify(m.S.map(x=>x[1]))))"
+          python3 .github/verif/verif.py
+      - name: Antivirus
+        run: |
+          cd resultats
+          if grep -q FRESHCLAM_OK ../freshclam.txt; then
+            clamscan --version > antivirus.txt
+            clamscan -r --infected /tmp/dl >> antivirus.txt 2>&1 || true
+          else
+            echo "freshclam KO, image docker officielle clamav" > antivirus.txt
+            docker run --rm -v /tmp/dl:/scan:ro --entrypoint sh clamav/clamav:stable -c "freshclam --stdout >/dev/null 2>&1; clamscan --version; clamscan -r --infected /scan" >> antivirus.txt 2>&1 || true
+          fi
+          tail -15 antivirus.txt
+      - name: Enregistrer
+        run: |
+          git config user.name "verif-bot"; git config user.email "verif-bot@users.noreply.github.com"
+          git add resultats; git commit -qm "Resultats de la verification"; git push -q origin HEAD:verif
