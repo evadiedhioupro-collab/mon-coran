@@ -1,6 +1,6 @@
 // Pages du mushaf : copie locale d'abord. Le reste : internet d'abord pour recevoir les mises à jour, copie locale sinon.
 const APPC='coran-app-1',PAGES='coran-pages-2';
-const BASE=['./','index.html','app.js','data.js','names.woff2','manifest.webmanifest','icone-180.png','icone-512.png'];
+const BASE=['./','index.html','app.js','data.js','names.woff2','manifest.webmanifest','icone-lune-180.png','icone-lune-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APPC).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),...['coran-ecoute-1','coran-ecoute-2','tilawa-models'].map(n=>caches.delete(n))])));
 const first=async(n,r)=>{const c=await caches.open(n),h=await c.match(r,{ignoreVary:true});if(h)return h;const x=await fetch(r);if(x.ok)c.put(r,x.clone());return x};

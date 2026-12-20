@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Mon Coran</title>
 <meta name="claude:search" content="Lecteur du Coran complet en arabe, écriture du mushaf de Médine en blanc sur fond noir, couleurs du tajwid, zoom libre, menu défilant par sourate, verset, juz ou page. Écoute et répétition des versets, favoris, verset du jour, et suivi du tafsir et des sourates apprises, juz par juz.">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-lune-180.png"><link rel="icon" href="icone-lune-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon Coran"><meta name="theme-color" content="#232323">
 <style>
 :root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#eaa6cf;--gd:#2c1426;--pk:#4b2442;--ok:#58d898;--bad:#ff5c62;--h:2.28em}
@@ -66,8 +66,9 @@ main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:au
 <div class="sj"><div class="jw"><select id="jz" aria-label="Choisir le juz"></select><svg viewBox="0 0 14 9" aria-hidden="true"><path d="m1 1 6 6 6-6"/></svg></div>
 <div class="sf" role="group" aria-label="Afficher"><button data-f="0">Toutes</button><button data-f="1">À faire</button><button data-f="2">Finies</button></div></div>
 <p id="jd"></p><ul id="sl"></ul>
-<details class="tx"><summary>Transférer mes données</summary><p>Pour retrouver tes favoris, ton suivi et tes versets du jour lus sur un autre appareil : envoie-les d'ici (par AirDrop, Notes ou Messages), puis récupère le fichier sur l'autre appareil. Rien n'est effacé, ce qui manque est ajouté.</p>
-<div class="xb"><button id="xe">Envoyer mes données</button><button id="xi">Récupérer un fichier</button></div><input type="file" id="xf" accept=".json,application/json,text/plain" hidden><p id="xm" role="status"></p></details></div></main>
+<details class="tx"><summary>Transférer mes données</summary><p>Pour retrouver tes favoris, ton suivi et tes versets du jour lus sur ton autre appareil : touche « Copier » ici, puis « Coller » dans l'app sur l'autre appareil. Les deux doivent être connectés au même compte Apple, avec le Bluetooth et le wifi allumés. Rien n'est effacé, ce qui manque est ajouté.</p>
+<div class="xb"><button id="xc">Copier mes données</button><button id="xp">Coller des données</button></div>
+<p class="xs">Ou par fichier : <button id="xe">envoyer</button> · <button id="xi">récupérer un fichier</button></p><input type="file" id="xf" accept=".json,application/json,text/plain" hidden><p id="xm" role="status"></p></details></div></main>
 <style>
 footer{background:var(--bar);flex:none;padding:10px 12px}
 .d{display:flex;align-items:center;gap:12px}
@@ -194,6 +195,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </style>
 <style>
 .tx{margin:44px 4px 8px;font-size:14px;color:var(--mut)}.tx summary{list-style:none;text-align:center;cursor:pointer;opacity:.55;padding:10px}.tx summary::-webkit-details-marker{display:none}
-.tx p{margin:6px 4px 12px;line-height:1.45}.xb{display:flex;gap:10px;flex-wrap:wrap}.xb button{flex:1;border-radius:14px;background:#1b1a1d}#xm{color:var(--ink)}
+.tx p{margin:6px 4px 12px;line-height:1.45}.xs{text-align:center}.xs button{background:none;min-height:36px;min-width:0;padding:0 4px;color:var(--go);font-size:14px}.xb{display:flex;gap:10px;flex-wrap:wrap}.xb button{flex:1;border-radius:14px;background:#1b1a1d}#xm{color:var(--ink)}
 </style>
-<script type="module" src="app.js?v=13"></script></body></html>
+<script type="module" src="app.js?v=14"></script></body></html>
