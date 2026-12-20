@@ -156,10 +156,19 @@ let ouvert=false;const unlock=()=>{AS('playback');if(ouvert)return;au.src=SIL;au
 const sons=new Map(),bloque=new Map(),demandes=new Map();
 function son(i,v=C.voix){const k=v+'/'+i;if(sons.has(k))return Promise.resolve(sons.get(k));
   if(!demandes.has(k))demandes.set(k,charge(i,v).then(u=>{if(u){sons.set(k,u);if(sons.size>60){const[o,w]=sons.entries().next().value;sons.delete(o);if(w!==au.src)URL.revokeObjectURL(w)}}return u}).finally(()=>demandes.delete(k)));return demandes.get(k)}
+const bords=new Map();let OAC=null; // clé → secondes de silence à sauter au début et à la fin
+async function silences(k,b){try{if(bords.has(k)||b.size>2500000)return;const buf=await b.arrayBuffer();
+  OAC??=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,22050,22050);
+  const x=await new Promise((ok,ko)=>{const p=OAC.decodeAudioData(buf,ok,ko);p?.then?.(ok,ko)});
+  const d=x.getChannelData(0),sr=x.sampleRate,w=Math.round(sr*.02),n=Math.floor(d.length/w),R=new Float32Array(n);let pk=0;
+  for(let j=0;j<n;j++){let s=0;for(let q=j*w;q<(j+1)*w;q++)s+=d[q]*d[q];R[j]=Math.sqrt(s/w);if(R[j]>pk)pk=R[j]}
+  const th=Math.max(pk*.02,.001);let a0=0,a1=n-1;while(a0<n&&R[a0]<th)a0++;while(a1>0&&R[a1]<th)a1--;if(a0>=a1)return;
+  bords.set(k,{deb:Math.max(0,a0*w/sr-.06),fin:Math.max(0,x.duration-(a1+1)*w/sr-.3)})}catch{}}
 async function charge(i,v){
   let c=null,b=null;try{c=await caches.open('coran-voix-1');b=await(await c.match(url(i,v)))?.blob()}catch{}
   for(const u of[url(i,v),alt(i,v)]){if(b)break;const H=new URL(u).host;if(Date.now()<(bloque.get(H)||0))continue;
     try{const r=await fetch(u,{signal:AbortSignal.timeout?.(20000)});if(r.ok){b=await r.blob();if(b.size<500)b=null;else c?.put(url(i,v),new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{})}}catch{bloque.set(H,Date.now()+60000)}}
+  if(b)silences(v+'/'+i,b);
   return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
 let sel=null; // {i, seul} : le verset où l'on vient d'aller ; seul = favori, on n'écoute que lui
@@ -174,20 +183,21 @@ async function step(){
   if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
   const t=setTimeout(()=>{if(run===r&&r.k===k&&r.attend){msg='Je charge la voix…';show()}},250);show();
   const u=await son(x);clearTimeout(t);if(run!==r||r.k!==k)return;
-  r.reste=u?[]:[url(x),alt(x)];joue(u||r.reste.shift());
-  son(bs?i:r.n<r.b?r.n+1:i).catch(()=>{}); // le suivant est prêt d'avance
+  r.x=x;r.reste=u?[]:[url(x),alt(x)];joue(u||r.reste.shift());
+  const s=suraOf(i),fs=S[s][2]+S[s][1]-1;for(let j=bs?i:i+1;j<=Math.min(fs,(bs?i:i+1)+2);j++)son(j).catch(()=>{}); // les 3 suivants sont prêts d'avance
 }
 function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';lecteur();pose(0);$('tc').textContent='0:00';$('tr').textContent='';
-  if(au.src===u){try{au.currentTime=0}catch{}}else au.src=u;
+  r.off=u.startsWith('blob:')?bords.get(C.voix+'/'+r.x)?.deb||0:0;
+  if(au.src===u){try{au.currentTime=r.off}catch{}r.off=0}else au.src=u;
   if(r.on)lance();show()}
 function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
 function rate(){const r=run;if(!r||r.attend)return;if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
 function suivant(){const r=run;if(!r||r.attend||r.fin)return;r.fin=true;
-  const ap=(ms)=>{r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},ms);show()};
-  if(r.bsm){r.bsm=false;return ap(150)}
+  const ap=ms=>{r.attend=true;clearTimeout(timer);if(ms>0)timer=setTimeout(()=>{if(run===r&&r.on)step()},ms);else if(r.on)step();show()};
+  if(r.bsm){r.bsm=false;return ap(0)}
   if(boucle)return ap(C.gap*(au.duration||0)*1000/C.vit); // la boucle : le même verset, jusqu'à ce qu'on l'arrête
   if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a;r.bsm=BIS(suraOf(r.a))&&ayaOf(r.a)===1}else{if(cur===q){C.last=-1;save()}return stop()}}
-  r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},C.gap*(au.duration||0)*1000/C.vit);show()}
+  ap(C.gap*(au.duration||0)*1000/C.vit)}
 au.onerror=()=>{if(au.src!==SIL)rate()};
 au.onended=()=>{if(au.src!==SIL)suivant()};
 // filet de sécurité : l'iPad oublie parfois de dire qu'un son est fini, ou le met en pause tout seul
@@ -197,11 +207,12 @@ setInterval(()=>{const r=run;if(!r?.on||r.attend||r.fin||au.src===SIL)return;
   const t=Date.now()-r.depuis;if(au.paused&&t>700&&t<3000)lance();else if(t>9000)rate()},400);
 let boucle=false;const VIT=[1,.75,.5,.25];
 const vitesse=()=>{try{au.preservesPitch=au.webkitPreservesPitch=true}catch{}au.defaultPlaybackRate=au.playbackRate=C.vit};
-au.addEventListener('loadedmetadata',vitesse);au.addEventListener('play',vitesse);
+au.addEventListener('loadedmetadata',()=>{vitesse();const r=run;if(r?.off){try{au.currentTime=r.off}catch{}r.off=0}});au.addEventListener('play',vitesse);
 const mm=t=>isFinite(t)&&t>=0?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
 const sk=$('sk');let tire=false;const pose=f=>{sk.value=Math.round(f*1000);sk.style.setProperty('--p',f*100+'%')};
 const heure=t=>{const d=au.duration;$('tc').textContent=mm(t);$('tr').textContent=isFinite(d)?'−'+mm(d-t):''};
 au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run||tire)return;const d=au.duration,t=au.currentTime;heure(t);pose(d?Math.min(1,t/d):0);
+  const bd=bords.get(C.voix+'/'+run.x);if(bd&&run.on&&!run.attend&&!run.fin&&!run.off&&isFinite(d)&&t>.3&&t>=d-bd.fin)suivant(); // le silence de fin : on passe déjà au suivant
   if(isFinite(d)&&d>0)try{navigator.mediaSession?.setPositionState?.({duration:d,playbackRate:au.playbackRate||1,position:Math.min(t,d)})}catch{}});
 // le petit rond : on le tire pour revenir en arrière (ou avancer) dans le verset
 sk.addEventListener('input',()=>{tire=true;const d=au.duration;if(!isFinite(d))return;sk.style.setProperty('--p',sk.value/10+'%');heure(sk.value/1000*d)});
