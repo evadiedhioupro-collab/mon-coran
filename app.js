@@ -171,11 +171,41 @@ async function charge(i,v){
   if(b)silences(v+'/'+i,b);
   return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
+// Écoute en continu : la sourate entière en un seul fichier (cdn.mp3quran.net, vérifié à l'antivirus), surlignée grâce au minutage de chaque verset
+const FLUX=['abdullah-basfar','mishary-alafasy'],furl=(s,v=C.voix)=>`https://cdn.mp3quran.net/audio/${FLUX[v]}/r1/${n3(s+1)}.mp3`;
+const TMD=[],TMP=[];const minutage=v=>TMD[v]?Promise.resolve(TMD[v]):(TMP[v]??=fetch(`t/${v}.json`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>TMD[v]=d).catch(()=>null).finally(()=>{TMP[v]=null}));
+const parts=s=>{const w=TMD[C.voix][s],P=[];if(w[0]>=0)P.push({i:S[s][2],bs:true,a:w[0]/100,e:w[1]/100});for(let k=0;k<S[s][1];k++)P.push({i:S[s][2]+k,bs:false,a:w[2+2*k]/100,e:w[3+2*k]/100});return P};
+const enContinu=()=>C.one===1&&!C.gap&&!boucle; // Répéter, la pause et la boucle gardent les versets un par un
+const pIdx=(r,i,bs)=>r.P.findIndex(p=>p.i===i&&p.bs===bs);
+async function montre(r,i,bs){if(cur===q&&!vEl(i))await goTo(i);if(run!==r)return;
+  let e;if(bs){mark(-1);e=cur.querySelector(`.bsm[data-s="${suraOf(i)}"]`);e?.classList.add('on')}else{mark(i);e=vEl(i,cur);if(cur===q){C.last=i;save()}}
+  if(e&&!document.hidden){const b=e.getBoundingClientRect(),w=vr();if(b.top<w.top||b.bottom>w.bottom){m.scrollTop+=b.top-w.top-12;still()}}}
+function fjoue(){const r=run;if(!r)return;const u=furl(r.s),k=Math.max(0,pIdx(r,r.n,r.bsm)),t0=r.P[k].a;
+  r.pk=k;r.n=r.P[k].i;r.bsm=r.P[k].bs;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();r.x=undefined;msg='';r.want=t0;r.essai=0;
+  montre(r,r.n,r.bsm);lecteur();
+  if(au.src!==u)au.src=u;else if(au.readyState>=1)try{au.currentTime=t0}catch{}
+  if(r.on){lance();suit()}show()}
+function ffin(){const r=run;if(!r||r.fin)return;r.fin=true;
+  if(r.j<r.all){r.j++;r.n=r.a;r.bsm=BIS(r.s)&&ayaOf(r.a)===1;return fjoue()}
+  if(cur===q){C.last=-1;save()}stop()}
+function ftick(){const r=run;if(!r?.flux||r.attend||r.fin||tire)return;const t=au.currentTime;
+  if(r.want!=null){if(Math.abs(t-r.want)<.6){r.want=null;return}if(au.readyState>=1&&Date.now()-(r.tw||0)>500){r.tw=Date.now();if(++r.essai>8)return rate();try{au.currentTime=r.want}catch{}}return} // le saut ne prend pas : les versets un par un
+  const P=r.P,ib=pIdx(r,r.b,false),cp=P[r.pk];
+  if(ib>=0&&t>=P[ib].e+.3)return ffin(); // fin du passage (et le long silence à la fin du fichier)
+  if(cp&&t>=cp.e&&!enContinu()){ // on vient d'allumer Répéter, la pause ou la boucle : on repasse aux versets un par un
+    r.flux=false;r.dd=cp.e-cp.a;au.pause();r.attend=false;r.fin=false;return suivant()}
+  let k=r.pk;while(k+1<P.length&&P[k+1].a<=t+.05)k++;while(k>0&&P[k].a>t+.05)k--;
+  if(k!==r.pk){r.pk=k;r.n=P[k].i;r.bsm=P[k].bs;montre(r,r.n,r.bsm);lecteur();show()}}
+let fr=0;const suit=()=>{if(fr)return;const f=()=>{fr=0;if(!run?.flux||!run.on||document.hidden)return;ftick();fr=requestAnimationFrame(f)};fr=requestAnimationFrame(f)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run?.flux){ftick();suit()}});
+if(APP)setTimeout(()=>{minutage(0);minutage(1)},1500);
 let sel=null; // {i, seul} : le verset où l'on vient d'aller ; seul = favori, on n'écoute que lui
 function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(sel&&cur===q?sel.i:-1);show()}
 const choisir=(i,seul)=>{sel={i,seul};const s=suraOf(i);if(s!==ps)range(s);mark(i);show()};
 const BIS=s=>s>0&&s!==8; // Al-Fatiha : la basmala est le verset 1 ; At-Tawbah n'en a pas
-function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0,bsm:BIS(suraOf(a))&&ayaOf(a)===1};step()}
+function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0,bsm:BIS(suraOf(a))&&ayaOf(a)===1};
+  if(APP&&a!==b&&suraOf(a)===suraOf(b)&&enContinu()&&TMD[C.voix]){run.flux=true;run.s=suraOf(a);run.P=parts(run.s);return fjoue()}
+  if(APP&&!TMD[C.voix])minutage(C.voix);step()}
 async function step(){
   const r=run,i=r.n,k=++r.k,bs=r.bsm,x=bs?0:i;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;
   let e;if(bs){mark(-1);e=cur.querySelector(`.bsm[data-s="${suraOf(i)}"]`);e?.classList.add('on')}else{mark(i);e=vEl(i,cur);if(cur===q){C.last=i;save()}}
@@ -186,18 +216,18 @@ async function step(){
   r.x=x;r.reste=u?[]:[url(x),alt(x)];joue(u||r.reste.shift());
   const s=suraOf(i),fs=S[s][2]+S[s][1]-1;for(let j=bs?i:i+1;j<=Math.min(fs,(bs?i:i+1)+2);j++)son(j).catch(()=>{}); // les 3 suivants sont prêts d'avance
 }
-function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';lecteur();pose(0);$('tc').textContent='0:00';$('tr').textContent='';
+function joue(u){const r=run;if(!r)return;r.dd=0;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';lecteur();pose(0);$('tc').textContent='0:00';$('tr').textContent='';
   r.off=u.startsWith('blob:')?bords.get(C.voix+'/'+r.x)?.deb||0:0;
   if(au.src===u){try{au.currentTime=r.off}catch{}r.off=0}else au.src=u;
   if(r.on)lance();show()}
 function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
-function rate(){const r=run;if(!r||r.attend)return;if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
-function suivant(){const r=run;if(!r||r.attend||r.fin)return;r.fin=true;
+function rate(){const r=run;if(!r||r.attend)return;if(r.flux){r.flux=false;r.want=null;au.pause();msg='';return step()}if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
+function suivant(){const r=run;if(!r||r.attend||r.fin)return;if(r.flux)return ffin();r.fin=true;
   const ap=ms=>{r.attend=true;clearTimeout(timer);if(ms>0)timer=setTimeout(()=>{if(run===r&&r.on)step()},ms);else if(r.on)step();show()};
   if(r.bsm){r.bsm=false;return ap(0)}
-  if(boucle)return ap(C.gap*(au.duration||0)*1000/C.vit); // la boucle : le même verset, jusqu'à ce qu'on l'arrête
+  if(boucle)return ap(C.gap*(r.dd||au.duration||0)*1000/C.vit); // la boucle : le même verset, jusqu'à ce qu'on l'arrête
   if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a;r.bsm=BIS(suraOf(r.a))&&ayaOf(r.a)===1}else{if(cur===q){C.last=-1;save()}return stop()}}
-  ap(C.gap*(au.duration||0)*1000/C.vit)}
+  ap(C.gap*(r.dd||au.duration||0)*1000/C.vit)}
 au.onerror=()=>{if(au.src!==SIL)rate()};
 au.onended=()=>{if(au.src!==SIL)suivant()};
 // filet de sécurité : l'iPad oublie parfois de dire qu'un son est fini, ou le met en pause tout seul
@@ -207,16 +237,17 @@ setInterval(()=>{const r=run;if(!r?.on||r.attend||r.fin||au.src===SIL)return;
   const t=Date.now()-r.depuis;if(au.paused&&t>700&&t<3000)lance();else if(t>9000)rate()},400);
 let boucle=false;const VIT=[1,.75,.5,.25];
 const vitesse=()=>{try{au.preservesPitch=au.webkitPreservesPitch=true}catch{}au.defaultPlaybackRate=au.playbackRate=C.vit};
-au.addEventListener('loadedmetadata',()=>{vitesse();const r=run;if(r?.off){try{au.currentTime=r.off}catch{}r.off=0}});au.addEventListener('play',vitesse);
+au.addEventListener('loadedmetadata',()=>{vitesse();const r=run;if(r?.off){try{au.currentTime=r.off}catch{}r.off=0}if(r?.flux&&r.want!=null)try{au.currentTime=r.want}catch{}});au.addEventListener('play',()=>{vitesse();if(run?.flux)suit()});
 const mm=t=>isFinite(t)&&t>=0?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
 const sk=$('sk');let tire=false;const pose=f=>{sk.value=Math.round(f*1000);sk.style.setProperty('--p',f*100+'%')};
 const heure=t=>{const d=au.duration;$('tc').textContent=mm(t);$('tr').textContent=isFinite(d)?'−'+mm(d-t):''};
 au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run||tire)return;const d=au.duration,t=au.currentTime;heure(t);pose(d?Math.min(1,t/d):0);
   const bd=bords.get(C.voix+'/'+run.x);if(bd&&run.on&&!run.attend&&!run.fin&&!run.off&&isFinite(d)&&t>.3&&t>=d-bd.fin)suivant(); // le silence de fin : on passe déjà au suivant
+  if(run?.flux)ftick();
   if(isFinite(d)&&d>0)try{navigator.mediaSession?.setPositionState?.({duration:d,playbackRate:au.playbackRate||1,position:Math.min(t,d)})}catch{}});
 // le petit rond : on le tire pour revenir en arrière (ou avancer) dans le verset
 sk.addEventListener('input',()=>{tire=true;const d=au.duration;if(!isFinite(d))return;sk.style.setProperty('--p',sk.value/10+'%');heure(sk.value/1000*d)});
-sk.addEventListener('change',()=>{const d=au.duration;if(run&&!run.attend&&isFinite(d)){try{au.currentTime=sk.value/1000*d}catch{}if(run.fin){run.fin=false}}tire=false});
+sk.addEventListener('change',()=>{const d=au.duration;if(run&&!run.attend&&isFinite(d)){try{au.currentTime=sk.value/1000*d}catch{}if(run.fin){run.fin=false}}tire=false;if(run?.flux){ftick();suit()}});
 for(const t of['pointerup','pointercancel','touchend'])sk.addEventListener(t,()=>setTimeout(()=>{tire=false},60));
 const vCur=()=>run?run.n:cur===dq?dayV():sel&&cur===q?sel.i:cur===q&&C.last>=0?C.last:-1; // le verset « en cours » pour l'étoile
 const reprise=()=>{if(cur!==q||ps<0)return-1;const a=S[ps][2]+ra-1,b=S[ps][2]+rb-1,l=C.last;return l>a&&l<=b?l:-1};
@@ -230,7 +261,7 @@ function show(){
   for(const b of document.querySelectorAll('[data-play]')){const o=!!(run?.on&&run.a===+b.dataset.play&&run.b===+b.dataset.play);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Arrêter':'Écouter ce verset')}
 }
 const info=t=>{msg=t;show()};
-$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):sel&&cur===q?joueSel():start(reprise()>=0?reprise():S[ps][2]+ra-1,S[ps][2]+rb-1,C.all,S[ps][2]+ra-1);
+$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():(lance(),run.flux&&suit()),show()):cur===dq?start(dayV(),dayV(),1):sel&&cur===q?joueSel():start(reprise()>=0?reprise():S[ps][2]+ra-1,S[ps][2]+rb-1,C.all,S[ps][2]+ra-1);
 function joueSel(){const{i,seul}=sel,s=suraOf(i);if(!seul)sel=null;start(i,seul?i:S[s][2]+S[s][1]-1,1)}
 const tap=v=>{if(Date.now()-pinchEnd<350)return;sel=null;const i=+v.dataset.i,s=suraOf(i);if(cur!==q)return start(i,i,1);
   if(s!==ps)range(s);const n=ayaOf(i),dans=n>=ra&&n<=rb; // jusqu'à la fin de la sourate, ou du passage choisi dans Répéter
@@ -270,7 +301,8 @@ $('fv').oncontextmenu=e=>e.preventDefault();
 $('fv').onclick=()=>{if(fvL){fvL=0;return}const i=vCur();if(i<0)return liste();togFav(i);const t=isFav(i)?`Verset ${ayaOf(i)} ajouté aux favoris`:`Verset ${ayaOf(i)} retiré des favoris`;info(t);setTimeout(()=>{if(msg===t){msg='';show()}},2500)};
 $('lp').onclick=()=>{boucle=!boucle;show()};
 const saute=d=>{const r=run;if(!r)return;const s=suraOf(r.n),deb=S[s][2],fin=deb+S[s][1]-1;clearTimeout(timer);
-  if(d<0&&!r.bsm&&!r.attend&&au.currentTime>3){try{au.currentTime=0}catch{}if(!r.on){r.on=true;lance()}return show()} // plus de 3 s : on reprend le verset au début
+  const dans=r.flux?au.currentTime-r.P[r.pk].a:au.currentTime;
+  if(d<0&&!r.bsm&&!r.attend&&dans>3){try{au.currentTime=r.flux?r.P[r.pk].a:0}catch{}if(!r.on){r.on=true;lance()}if(r.flux)suit();return show()} // plus de 3 s : on reprend le verset au début
   const autre=(t,i,b,bsm)=>{r.n=r.a=i;r.b=b;r.bsm=bsm;r.all=r.j=1;if(cur===q)range(t)};
   if(d>0){
     if(r.bsm)r.bsm=false;
@@ -283,7 +315,9 @@ const saute=d=>{const r=run;if(!r)return;const s=suraOf(r.n),deb=S[s][2],fin=deb
     else if(s>0){const v=S[s][2]-1;autre(s-1,v,v,false)} // avant la basmala : le dernier verset de la sourate d'avant
     else{try{au.currentTime=0}catch{}return}
   }
-  au.pause();r.i=1;r.on=true;unlock();step()};
+  r.i=1;r.on=true;unlock();
+  if(r.flux&&TMD[C.voix]){const t=suraOf(r.n);if(t!==r.s){r.s=t;r.P=parts(t)}return fjoue()}
+  au.pause();step()};
 $('pv').onclick=()=>saute(-1);$('nx').onclick=()=>saute(1);
 const MS=navigator.mediaSession,ICO=new URL('icone-lune-512.png',location).href;
 function lecteur(){if(!MS||!run)return;const i=run.n,s=suraOf(i);
@@ -291,7 +325,7 @@ function lecteur(){if(!MS||!run)return;const i=run.n,s=suraOf(i);
 if(MS){const ah=(n,f)=>{try{MS.setActionHandler(n,f)}catch{}};
   ah('play',()=>{if(!run?.on)$('pl').click()});ah('pause',()=>{if(run?.on)$('pl').click()});
   ah('previoustrack',()=>saute(-1));ah('nexttrack',()=>saute(1));
-  ah('seekto',e=>{if(run&&!run.attend&&isFinite(au.duration))try{au.currentTime=e.seekTime}catch{}});
+  ah('seekto',e=>{if(run&&!run.attend&&isFinite(au.duration))try{au.currentTime=e.seekTime;if(run.flux){run.fin=false;ftick()}}catch{}});
   ah('seekbackward',null);ah('seekforward',null)}
 $('sp').onclick=()=>{C.vit=VIT[(VIT.indexOf(C.vit)+1)%VIT.length];save();vitesse();show()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
 $('fl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
