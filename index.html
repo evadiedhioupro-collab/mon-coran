@@ -37,7 +37,7 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 <div id="tb"><nav><div><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Suivi</button></div></nav>
 <header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
 <button id="taj" aria-pressed="false" aria-label="Couleurs du tajwid"><u></u><span>Tajwid</span></button>
-<button class="ic" id="fb" aria-label="Mes favoris" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button><button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
+<div class="zz"><button id="zo" aria-label="Réduire le texte">A−</button><i></i><button id="zi" aria-label="Agrandir le texte">A+</button></div></header>
 <div id="off" role="status" hidden></div></div>
 <style>
 main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
@@ -86,8 +86,13 @@ footer{background:var(--bar);flex:none;padding:10px 12px}
 <footer>
 <div id="set" hidden><div class="seg" id="rec" role="group" aria-label="Récitateur"></div><div class="g" id="stp"></div></div>
 <div class="d" id="d2" hidden><button class="ar" id="dp" aria-label="Verset de la veille">‹</button><p><span id="dl"></span><small id="ds"></small></p><button class="ar" id="dn" aria-label="Verset du lendemain">›</button><button class="tg" id="lu" aria-pressed="false">Je l'ai lu</button></div>
-<div class="d" id="d1"><button class="rd" id="pl" aria-label="Écouter le passage"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
-<p aria-live="polite"><span id="l1"></span><small id="l2"></small></p><button class="tg" id="rep" aria-expanded="false" aria-controls="set">Répéter</button></div>
+<div id="d1"><p class="inf" aria-live="polite"><span id="l1"></span><small id="l2"></small></p>
+<div class="prg" id="prg" hidden><span id="tc">0:00</span><span class="pb"><i id="pi"></i></span><span id="tr"></span></div>
+<div class="ctl"><button class="cb" id="fv" aria-pressed="false" aria-label="Favori : toucher pour ce verset, appui long pour la liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.5l-5.2 2.7 1-5.8L3.6 9.3l5.8-.8z"/></svg><span>Favoris</span></button>
+<button class="cb" id="rep" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Répéter</span></button>
+<button class="rd" id="pl" aria-label="Écouter"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
+<button class="cb" id="sp"><b id="spv">1×</b><span>Vitesse</span></button>
+<button class="cb" id="lp" aria-pressed="false" aria-label="Boucle sur le verset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></svg><span>Boucle</span></button></div></div>
 </footer>
 <style>
 body.suivi header,body.suivi footer{display:none}
@@ -142,4 +147,31 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 .ac .ok[aria-pressed=true]{background:#1f4d36;color:var(--ok)}.ac .ok[aria-pressed=true]::before{content:"✓ "}.lg li.vu .w,.lg li.vu>span>small{opacity:.45}
 #ef[hidden]{display:none}
 </style>
-<script type="module" src="app.js?v=9"></script></body></html>
+<style>
+/* ---- barres en verre flottant ---- */
+#tb,footer,nav>div,#su,#taj,.zz,#off{background:rgba(32,29,34,.72);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.09)}
+#tb{top:14px;left:16px;right:16px;display:flex;flex-direction:column;gap:10px;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important}
+nav{background:none;padding:0}nav>div{border-radius:24px;padding:4px}nav button{min-height:40px;border-radius:20px}nav button[aria-pressed=true]{background:#eaa6cf29;color:var(--go)}
+header{background:none;padding:0;gap:10px}
+#su{border-radius:27px;min-height:54px;padding:0 18px}#su svg{stroke:var(--go);stroke-width:2.2}
+#taj{border-radius:27px;min-height:54px;padding:0 18px}#taj[aria-pressed=true]{border-color:#eaa6cf88}
+.zz{display:flex;align-items:center;border-radius:27px;overflow:hidden;flex:none}.zz button{background:none;min-height:54px;width:54px;padding:0;border-radius:0;font-size:16px}.zz button+i+button,.zz i+button{font-size:21px}.zz i{width:1px;height:24px;background:#ffffff24}
+#off{border-radius:18px}
+footer{left:16px;right:16px;bottom:16px;border-radius:30px;padding:12px 20px;box-shadow:0 12px 40px #0009}
+.fs #tb{transform:translateY(calc(-100% - 40px))}.fs footer{transform:translateY(calc(100% + 40px))}
+@media (display-mode:standalone) and (min-width:700px){#tb{top:30px}nav{padding-top:0}footer{bottom:22px;padding-bottom:12px}}
+.inf{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;font-size:15px}.inf span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.inf small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prg{display:flex;align-items:center;gap:12px;margin:8px 0 0;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}.prg span:last-child{min-width:38px;text-align:end}.pb{flex:1;height:4px;border-radius:2px;background:#ffffff24;overflow:hidden}.pb i{display:block;height:100%;width:0;background:var(--go)}
+.ctl{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.cb{flex:1;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;padding:6px 0;min-height:58px;border-radius:16px}
+.cb svg{width:26px;height:26px}.cb span{font-size:12px;color:var(--mut)}.cb b{font-size:19px;line-height:26px;height:26px;font-variant-numeric:tabular-nums}
+#rep svg,#lp svg{fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#rep[aria-expanded=true] svg,#lp[aria-pressed=true] svg{stroke:var(--go)}#rep[aria-expanded=true] span,#lp[aria-pressed=true] span{color:var(--go)}#rep[aria-expanded=true]{background:none;color:inherit}
+#fv svg path{fill:none;stroke:#f2c14e;stroke-width:1.7;stroke-linejoin:round}#fv[aria-pressed=true] svg path{fill:#f2c14e}
+#pl.rd{width:64px;height:64px;border:0;background:var(--go);color:var(--gd);box-shadow:0 6px 20px #eaa6cf59;margin:0 6px}#pl svg{width:26px;height:26px}
+#set{padding-bottom:10px;border-bottom:1px solid #ffffff14;margin-bottom:10px}#d2{margin-bottom:8px}
+.bsm{cursor:pointer;-webkit-tap-highlight-color:transparent}.bsm.on i{background:#eaa6cf26}
+dialog{background:rgba(28,26,30,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.09);border-radius:26px}
+@media(max-width:480px){footer{left:8px;right:8px;padding:10px 12px}.cb{max-width:64px}#tb{left:8px;right:8px}}
+</style>
+<script type="module" src="app.js?v=10"></script></body></html>

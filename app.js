@@ -2,7 +2,7 @@ import {S,V,M,JZ,D} from './data.js';
 const $=i=>document.getElementById(i), m=$('m'), q=$('q'), dq=$('dq'), sv=$('sv'), KEY='mon-coran';
 // Installée = servie depuis son propre hébergement. Dans Claude, le son et le micro extérieurs sont bloqués.
 const APP=/github\.io$|^localhost$|^127\./.test(location.hostname);
-let C={size:40,auto:true,taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],fav:[],last:-1,tf:{},sj:30,sfil:0};
+let C={size:40,auto:true,taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],fav:[],last:-1,tf:{},sj:30,sfil:0,vit:1};
 try{Object.assign(C,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 for(const k of['hist','rt','eng','rv'])delete C[k]; // restes de l'ancienne partie Récitation
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch{}};
@@ -33,7 +33,7 @@ function verse(i){
   const[,a,n]=V[i],L=words(i).map((t,k)=>`<i data-w="${k+1}">${t}</i>`),last=L.pop();
   return `<span class="v${isFav(i)?' fav':''}" data-i="${i}" role="button" tabindex="0" aria-label="Sourate ${suraOf(i)+1}, verset ${ayaOf(i)}">${L.join('<wbr>')}<wbr><b class="k">${last}<em>${ch(a+n-1)}</em></b></span>`;
 }
-const head=s=>`<h2 aria-label="Sourate ${S[s][0]}"><span aria-hidden="true">${String(s+1).padStart(3,'0')}surah</span></h2>`+(s&&s!==8?`<div class="bsm" style="font-family:p1"><i>${ch(0)}</i><i>${ch(1)}</i><i>${ch(2)}</i><i>${ch(3)}</i></div>`:'');
+const head=s=>`<h2 aria-label="Sourate ${S[s][0]}"><span aria-hidden="true">${String(s+1).padStart(3,'0')}surah</span></h2>`+(s&&s!==8?`<div class="bsm" data-s="${s}" role="button" aria-label="Basmala, puis la sourate ${S[s][0]}" style="font-family:p1"><i>${ch(0)}</i><i>${ch(1)}</i><i>${ch(2)}</i><i>${ch(3)}</i></div>`:'');
 const inPg=(p,h)=>`<span class="pg" style="font-family:p${p}">${h}</span>`;
 function page(p,from=0,to=6235){
   let h='',run='';
@@ -45,11 +45,12 @@ const vEl=(i,r=q)=>r.querySelector(`.v[data-i="${i}"]`);
 
 /* ---------- Plein écran : les barres s'effacent en descendant, reviennent en remontant ---------- */
 const tb=$('tb'),ft=document.querySelector('footer');let py=0,acc=0,lastT=0,touch=false;
-const mesure=()=>{for(const[e,v]of[[tb,'--tp'],[ft,'--bt']])document.documentElement.style.setProperty(v,e.offsetHeight+'px')};
+const haut=()=>tb.offsetTop+tb.offsetHeight,bas=()=>getComputedStyle(ft).display==='none'?0:innerHeight-ft.offsetTop;
+const mesure=()=>{const r=document.documentElement.style;r.setProperty('--tp',haut()+10+'px');r.setProperty('--bt',(bas()?bas()+10:16)+'px')};
 const barRO=new ResizeObserver(mesure);barRO.observe(tb);barRO.observe(ft);mesure();
 const bars=on=>{acc=0;document.body.classList.toggle('fs',!on);tb.inert=ft.inert=!on};
 const still=()=>{py=m.scrollTop;acc=0}; // après un déplacement fait par l'app, pas par le doigt
-const vr=()=>{const r=m.getBoundingClientRect(),f=document.body.classList.contains('fs'),top=r.top+(f?0:tb.offsetHeight),bottom=r.bottom-(f?0:ft.offsetHeight);return{left:r.left,width:r.width,top,bottom,height:bottom-top}};
+const vr=()=>{const r=m.getBoundingClientRect(),f=document.body.classList.contains('fs'),top=r.top+(f?0:haut()),bottom=r.bottom-(f?0:bas());return{left:r.left,width:r.width,top,bottom,height:bottom-top}};
 for(const[t,v]of[['touchstart',true],['touchend',false],['touchcancel',false]])m.addEventListener(t,()=>{touch=v;lastT=Date.now()},{passive:true});
 m.addEventListener('wheel',()=>{lastT=Date.now()},{passive:true});
 m.addEventListener('scroll',()=>{const y=m.scrollTop,d=y-py;py=y;if(cur===sv)return;
@@ -113,7 +114,7 @@ for(const g of['gesturestart','gesturechange'])document.addEventListener(g,e=>e.
 let tEnd=0;for(const z of[tb,ft,...document.querySelectorAll('dialog')])z.addEventListener('touchend',e=>{const t=Date.now();if(t-tEnd<350&&!e.target.closest('button,a,input,[role=switch],.wl'))e.preventDefault();tEnd=t},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 m.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();const r=m.getBoundingClientRect();zoom(C.size*Math.exp(-e.deltaY/150),e.clientX-r.left,e.clientY-r.top);save()}},{passive:false});
-addEventListener('resize',()=>{apply();if(cur===q)fill()});
+addEventListener('resize',()=>{mesure();apply();if(cur===q)fill()});
 
 const tint=()=>{for(const e of[q,dq])e.classList.toggle('t',C.taj);$('taj').setAttribute('aria-pressed',C.taj)};
 $('taj').onclick=()=>{C.taj=!C.taj;tint();save()};
@@ -156,24 +157,29 @@ async function charge(i,v){
   return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
 function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(-1);show()}
-function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0};step()}
+const BIS=s=>s>0&&s!==8; // Al-Fatiha : la basmala est le verset 1 ; At-Tawbah n'en a pas
+function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0,bsm:BIS(suraOf(a))&&ayaOf(a)===1};step()}
 async function step(){
-  const r=run,i=r.n,k=++r.k;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;mark(i);if(cur===q){C.last=i;save()}
-  const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),w=vr();if(b.top<w.top||b.bottom>w.bottom){m.scrollTop+=b.top-w.top-12;still()}}
+  const r=run,i=r.n,k=++r.k,bs=r.bsm,x=bs?0:i;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;
+  let e;if(bs){mark(-1);e=cur.querySelector(`.bsm[data-s="${suraOf(i)}"]`);e?.classList.add('on')}else{mark(i);e=vEl(i,cur);if(cur===q){C.last=i;save()}}
+  if(e){const b=e.getBoundingClientRect(),w=vr();if(b.top<w.top||b.bottom>w.bottom){m.scrollTop+=b.top-w.top-12;still()}}
   if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
   const t=setTimeout(()=>{if(run===r&&r.k===k&&r.attend){msg='Je charge la voix…';show()}},250);show();
-  const u=await son(i);clearTimeout(t);if(run!==r||r.k!==k)return;
-  r.reste=u?[]:[url(i),alt(i)];joue(u||r.reste.shift());
-  if(r.n<r.b)son(r.n+1).catch(()=>{}); // le suivant est prêt d'avance
+  const u=await son(x);clearTimeout(t);if(run!==r||r.k!==k)return;
+  r.reste=u?[]:[url(x),alt(x)];joue(u||r.reste.shift());
+  son(bs?i:r.n<r.b?r.n+1:i).catch(()=>{}); // le suivant est prêt d'avance
 }
-function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';
+function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';$('pi').style.width=0;$('tc').textContent='0:00';$('tr').textContent='';
   if(au.src===u){try{au.currentTime=0}catch{}}else au.src=u;
   if(r.on)lance();show()}
 function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
 function rate(){const r=run;if(!r||r.attend)return;if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
 function suivant(){const r=run;if(!r||r.attend||r.fin)return;r.fin=true;
-  if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a}else{if(cur===q){C.last=-1;save()}return stop()}}
-  r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},C.gap*(au.duration||0)*1000);show()}
+  const ap=(ms)=>{r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},ms);show()};
+  if(r.bsm){r.bsm=false;return ap(150)}
+  if(boucle)return ap(C.gap*(au.duration||0)*1000/C.vit); // la boucle : le même verset, jusqu'à ce qu'on l'arrête
+  if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a;r.bsm=BIS(suraOf(r.a))&&ayaOf(r.a)===1}else{if(cur===q){C.last=-1;save()}return stop()}}
+  r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},C.gap*(au.duration||0)*1000/C.vit);show()}
 au.onerror=()=>{if(au.src!==SIL)rate()};
 au.onended=()=>{if(au.src!==SIL)suivant()};
 // filet de sécurité : l'iPad oublie parfois de dire qu'un son est fini, ou le met en pause tout seul
@@ -181,12 +187,20 @@ setInterval(()=>{const r=run;if(!r?.on||r.attend||r.fin||au.src===SIL)return;
   if(au.ended||au.duration&&au.currentTime>=au.duration-.05)return suivant();
   if(au.currentTime!==r.vu){r.vu=au.currentTime;r.depuis=Date.now();return}
   const t=Date.now()-r.depuis;if(au.paused&&t>700&&t<3000)lance();else if(t>9000)rate()},400);
+let boucle=false;const VIT=[1,.75,.5,.25];
+const vitesse=()=>{try{au.preservesPitch=au.webkitPreservesPitch=true}catch{}au.defaultPlaybackRate=au.playbackRate=C.vit};
+au.addEventListener('loadedmetadata',vitesse);au.addEventListener('play',vitesse);
+const mm=t=>isFinite(t)&&t>=0?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
+au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run)return;const d=au.duration,t=au.currentTime;$('tc').textContent=mm(t);$('tr').textContent=isFinite(d)?'−'+mm(d-t):'';$('pi').style.width=(d?Math.min(100,t/d*100):0)+'%'});
+const vCur=()=>run?run.n:cur===dq?dayV():cur===q&&C.last>=0?C.last:-1; // le verset « en cours » pour l'étoile
 const reprise=()=>{if(cur!==q||ps<0)return-1;const a=S[ps][2]+ra-1,b=S[ps][2]+rb-1,l=C.last;return l>a&&l<=b?l:-1};
 function show(){
   const on=run?.on;$('ic').setAttribute('d',on?'M5 3h5v18H5zM14 3h5v18h-5z':'M6 2.5v19L21.5 12z');$('pl').setAttribute('aria-label',on?'Mettre en pause':'Écouter');
-  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?`Verset ${ayaOf(run?run.n:dayV())}`:reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
-  const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(run.all===1/0)p.push('en boucle');else if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
+  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?(run?.bsm?'Basmala':`Verset ${ayaOf(run?run.n:dayV())}`):reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
+  const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(boucle)p.push('en boucle');else if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
   $('l2').textContent=msg||p.join(', ')||VOIX[C.voix][0];
+  $('prg').hidden=!run;$('lp').setAttribute('aria-pressed',boucle);$('spv').textContent=String(C.vit).replace('.',',')+'×';$('sp').setAttribute('aria-label',`Vitesse ${$('spv').textContent}`);
+  const vc=vCur();$('fv').setAttribute('aria-pressed',vc>=0&&isFav(vc));
   for(const b of document.querySelectorAll('[data-play]')){const o=!!(run?.on&&run.a===+b.dataset.play&&run.b===+b.dataset.play);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Arrêter':'Écouter ce verset')}
 }
 const info=t=>{msg=t;show()};
@@ -196,11 +210,11 @@ const tap=v=>{if(Date.now()-pinchEnd<350)return;const i=+v.dataset.i,s=suraOf(i)
   start(i,S[s][2]+(dans?rb:S[s][1])-1,dans?C.all:1,S[s][2]+(dans?ra:n)-1)};
 // le verset touché : le mot sous le doigt, sinon le mot le plus proche sur la même ligne
 const proche=(r,x,y)=>{let b=null,d=90;for(const w of r.querySelectorAll('.v i,.v em')){const R=w.getBoundingClientRect();if(y<R.top||y>=R.bottom)continue;const k=x<R.left?R.left-x:x>R.right?x-R.right:0;if(k<d){d=k;b=w}}return b};
-q.onclick=dq.onclick=e=>{if(lpf){lpf=0;return}const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
+q.onclick=dq.onclick=e=>{if(lpf){lpf=0;return}const bs=e.target.closest('.bsm[data-s]');if(bs&&e.currentTarget===q)return tap({dataset:{i:S[+bs.dataset.s][2]}});const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
 q.onkeydown=dq.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.v')){e.preventDefault();tap(e.target)}};
 // appui long sur un verset : menu (écouter d'ici, répéter, favori)
 let lpf=0,lpT=0,lpX=0,lpY=0,mv=-1,vmT=0;
-const isFav=i=>C.fav.some(f=>f[0]===i);
+function isFav(i){return C.fav.some(f=>f[0]===i)}
 const favMark=i=>document.querySelectorAll(`.v[data-i="${i}"]`).forEach(e=>e.classList.toggle('fav',isFav(i)));
 function menu(i){mv=i;vmT=Date.now();$('vmt').textContent=`${S[suraOf(i)][0]}, verset ${ayaOf(i)}`;$('vm3').textContent=isFav(i)?'Retirer des favoris':'Ajouter aux favoris';$('vm').showModal()}
 for(const r of[q,dq]){
@@ -213,14 +227,22 @@ m.addEventListener('touchstart',e=>{if(e.touches.length>1)clearTimeout(lpT)},{pa
 m.addEventListener('contextmenu',e=>e.preventDefault());
 $('vm').onclick=e=>{if(e.target===$('vm')&&Date.now()-vmT>700)$('vm').close()};$('vmc').onclick=()=>$('vm').close();
 $('vm1').onclick=()=>{$('vm').close();const v=vEl(mv,cur);if(v)tap(v)};
-$('vm2').onclick=()=>{$('vm').close();if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));start(mv,mv,1/0)};
-$('vm3').onclick=()=>{$('vm').close();C.fav=isFav(mv)?C.fav.filter(f=>f[0]!==mv):[...C.fav,[mv,Date.now()]];save();favMark(mv)};
+$('vm2').onclick=()=>{$('vm').close();if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));boucle=true;start(mv,mv,1)};
+const togFav=i=>{C.fav=isFav(i)?C.fav.filter(f=>f[0]!==i):[...C.fav,[i,Date.now()]];save();favMark(i);show()};
+$('vm3').onclick=()=>{$('vm').close();togFav(mv)};
 // la liste des favoris
 async function favs(){
   const L=[...C.fav].sort((x,y)=>y[1]-x[1]);await Promise.allSettled([...new Set(L.map(f=>V[f[0]][0]))].map(font));
   $('fl').innerHTML=L.map(([i,t])=>`<li><span class="fv" style="font-family:p${V[i][0]}">${words(i).join(' ')}</span><span class="fr"><span><b>${S[suraOf(i)][0]}, verset ${ayaOf(i)}</b><small>Ajouté le ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small></span>
     <button data-play="${i}" class="ic" aria-label="Écouter ce verset">${PLAY}</button><button data-g="${i}">Lire</button><button data-x="${i}" class="ic" aria-label="Retirer des favoris">${STAR}</button></span></li>`).join('')||`<li class="vide"><small>Aucun favori pour l'instant. Pour en ajouter un, garde le doigt appuyé sur un verset.</small></li>`;show()}
-$('fb').onclick=()=>{$('fd').showModal();favs()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
+const liste=()=>{$('fd').showModal();favs()};
+// l'étoile : toucher = ce verset en favori, appui long = la liste
+let fvT=0,fvL=0;$('fv').onpointerdown=()=>{fvL=0;clearTimeout(fvT);fvT=setTimeout(()=>{fvL=1;liste()},550)};
+for(const t of['pointerup','pointerleave','pointercancel'])$('fv').addEventListener(t,()=>clearTimeout(fvT));
+$('fv').oncontextmenu=e=>e.preventDefault();
+$('fv').onclick=()=>{if(fvL){fvL=0;return}const i=vCur();if(i<0)return liste();togFav(i);const t=isFav(i)?`Verset ${ayaOf(i)} ajouté aux favoris`:`Verset ${ayaOf(i)} retiré des favoris`;info(t);setTimeout(()=>{if(msg===t){msg='';show()}},2500)};
+$('lp').onclick=()=>{boucle=!boucle;show()};
+$('sp').onclick=()=>{C.vit=VIT[(VIT.indexOf(C.vit)+1)%VIT.length];save();vitesse();show()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
 $('fl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.x){const i=+b.dataset.x;C.fav=C.fav.filter(f=>f[0]!==i);save();favMark(i);favs()}
   else if(b.dataset.g){const i=+b.dataset.g;$('fd').close();if(cur!==q)await tab(0);stop();await goTo(i);mark(i);setTimeout(()=>{if(!run)mark(-1)},2500)}};
