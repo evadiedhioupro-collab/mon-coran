@@ -130,7 +130,7 @@ dialog::backdrop{background:#000a}
 .wl div{height:44px;line-height:44px;scroll-snap-align:center;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-variant-numeric:tabular-nums}
 dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color:var(--gd);font-weight:600}
 </style>
-<dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
+<dialog id="dg" aria-label="Choisir une sourate"><div id="tp"><label>Sourate<input id="ts" type="number" inputmode="numeric" min="1" max="114" enterkeyhint="go"></label><label>Verset<input id="tv" type="number" inputmode="numeric" min="1" enterkeyhint="go"><small id="tvm"></small></label></div><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
 <dialog id="vm" aria-labelledby="vmt"><p id="vmt"></p><div class="mn"><button id="vm1">Écouter à partir d'ici</button><button id="vm2">Répéter ce verset en boucle</button><button id="vm3">Ajouter aux favoris</button></div><div class="d"><button id="vmc">Fermer</button></div></dialog>
 <dialog id="fd" aria-labelledby="fdt"><h2 id="fdt">Mes favoris</h2><ul class="lg" id="fl"></ul><div class="d"><button id="fdc">Fermer</button></div></dialog>
@@ -174,4 +174,9 @@ footer{left:16px;right:16px;bottom:16px;border-radius:30px;padding:12px 20px;box
 dialog{background:rgba(28,26,30,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.09);border-radius:26px}
 @media(max-width:480px){footer{left:8px;right:8px;padding:10px 12px}.cb{max-width:64px}#tb{left:8px;right:8px}}
 </style>
-<script type="module" src="app.js?v=10"></script></body></html>
+<style>
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}
+#tp{display:flex;gap:10px;margin-bottom:12px}#tp label{flex:1;display:flex;align-items:center;gap:10px;background:#ffffff0f;border-radius:16px;padding:6px 8px 6px 14px;font-size:15px;color:var(--mut)}
+#tp input{width:72px;min-height:44px;border:0;border-radius:12px;background:#0c0c0e;color:var(--ink);font:700 20px -apple-system,system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}#tp small{font-size:13px}
+</style>
+<script type="module" src="app.js?v=11"></script></body></html>

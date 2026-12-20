@@ -125,6 +125,7 @@ const opts=(e,a)=>{e.innerHTML=a.map(t=>`<div>${t}</div>`).join('')};
 opts(W[1],S.map((s,k)=>`${k+1}. ${s[0]}`));opts(W[2],JZ.map((_,k)=>k+1));opts(W[3],Array.from({length:604},(_,k)=>k+1));
 const idx=e=>Math.max(0,Math.min(e.children.length-1,Math.round(e.scrollTop/44)));
 function setW(skip){lock=Date.now();const s=suraOf(pk);if(W[0].children.length!==S[s][1])opts(W[0],Array.from({length:S[s][1]},(_,k)=>k+1));
+  if(document.activeElement!==$('ts'))$('ts').value=s+1;if(document.activeElement!==$('tv'))$('tv').value=ayaOf(pk);$('tv').max=S[s][1];$('tvm').textContent=`sur ${S[s][1]}`;
   [ayaOf(pk)-1,s,juzOf(pk),V[pk][0]-1].forEach((v,k)=>{if(k!==skip&&idx(W[k])!==v)W[k].scrollTop=v*44})}
 W.forEach((e,k)=>{let t=0;const done=()=>{const n=idx(e),s=suraOf(pk);const now=[ayaOf(pk)-1,s,juzOf(pk),V[pk][0]-1][k];if(n===now)return;
     pk=k===0?S[s][2]+n:k===1?S[n][2]:k===2?JZ[n]:PV[n+1][0];setW(k)};
@@ -133,7 +134,12 @@ W.forEach((e,k)=>{let t=0;const done=()=>{const n=idx(e),s=suraOf(pk);const now=
   e.onkeydown=x=>{const d={ArrowDown:1,ArrowUp:-1}[x.key];if(d){x.preventDefault();e.scrollTop=(idx(e)+d)*44}}});
 $('su').onclick=()=>{pk=C.vid;$('dg').showModal();setW()};
 $('cl').onclick=()=>$('dg').close();$('dg').onclick=e=>{if(e.target===$('dg'))$('dg').close()};
-$('go').onclick=()=>{$('dg').close();if(cur!==q)tab(0);stop();goTo(pk)};
+$('go').onclick=async()=>{$('dg').close();if(cur!==q)await tab(0);sel=null;stop();await goTo(pk);choisir(pk,false)};
+// on peut aussi taper les numéros : sourate, puis verset
+$('ts').oninput=()=>{const n=+$('ts').value;if(n>=1&&n<=114){pk=S[n-1][2];setW()}};
+$('tv').oninput=()=>{const s=suraOf(pk),n=+$('tv').value;if(n>=1&&n<=S[s][1]){pk=S[s][2]+n-1;setW()}};
+for(const x of['ts','tv'])$(x).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$(x).blur();$('go').click()}};
+for(const x of['ts','tv'])$(x).onfocus=()=>$(x).select();
 
 /* ---------- Écoute et répétition ---------- */
 const VOIX=[['Abdullah Basfar','Abdullah_Basfar_192kbps','ar.abdullahbasfar'],['Mishary Al-Afasy','Alafasy_128kbps','ar.alafasy']];
@@ -156,7 +162,9 @@ async function charge(i,v){
     try{const r=await fetch(u,{signal:AbortSignal.timeout?.(20000)});if(r.ok){b=await r.blob();if(b.size<500)b=null;else c?.put(url(i,v),new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{})}}catch{bloque.set(H,Date.now()+60000)}}
   return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
-function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(-1);show()}
+let sel=null; // {i, seul} : le verset où l'on vient d'aller ; seul = favori, on n'écoute que lui
+function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(sel&&cur===q?sel.i:-1);show()}
+const choisir=(i,seul)=>{sel={i,seul};const s=suraOf(i);if(s!==ps)range(s);mark(i);show()};
 const BIS=s=>s>0&&s!==8; // Al-Fatiha : la basmala est le verset 1 ; At-Tawbah n'en a pas
 function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0,bsm:BIS(suraOf(a))&&ayaOf(a)===1};step()}
 async function step(){
@@ -192,11 +200,11 @@ const vitesse=()=>{try{au.preservesPitch=au.webkitPreservesPitch=true}catch{}au.
 au.addEventListener('loadedmetadata',vitesse);au.addEventListener('play',vitesse);
 const mm=t=>isFinite(t)&&t>=0?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
 au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run)return;const d=au.duration,t=au.currentTime;$('tc').textContent=mm(t);$('tr').textContent=isFinite(d)?'−'+mm(d-t):'';$('pi').style.width=(d?Math.min(100,t/d*100):0)+'%'});
-const vCur=()=>run?run.n:cur===dq?dayV():cur===q&&C.last>=0?C.last:-1; // le verset « en cours » pour l'étoile
+const vCur=()=>run?run.n:cur===dq?dayV():sel&&cur===q?sel.i:cur===q&&C.last>=0?C.last:-1; // le verset « en cours » pour l'étoile
 const reprise=()=>{if(cur!==q||ps<0)return-1;const a=S[ps][2]+ra-1,b=S[ps][2]+rb-1,l=C.last;return l>a&&l<=b?l:-1};
 function show(){
   const on=run?.on;$('ic').setAttribute('d',on?'M5 3h5v18H5zM14 3h5v18h-5z':'M6 2.5v19L21.5 12z');$('pl').setAttribute('aria-label',on?'Mettre en pause':'Écouter');
-  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?(run?.bsm?'Basmala':`Verset ${ayaOf(run?run.n:dayV())}`):reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
+  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?(run?.bsm?'Basmala':`Verset ${ayaOf(run?run.n:dayV())}`):sel&&cur===q?(sel.seul?`Verset ${ayaOf(sel.i)}`:`À partir du verset ${ayaOf(sel.i)}`):reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
   const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(boucle)p.push('en boucle');else if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
   $('l2').textContent=msg||p.join(', ')||VOIX[C.voix][0];
   $('prg').hidden=!run;$('lp').setAttribute('aria-pressed',boucle);$('spv').textContent=String(C.vit).replace('.',',')+'×';$('sp').setAttribute('aria-label',`Vitesse ${$('spv').textContent}`);
@@ -204,8 +212,9 @@ function show(){
   for(const b of document.querySelectorAll('[data-play]')){const o=!!(run?.on&&run.a===+b.dataset.play&&run.b===+b.dataset.play);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Arrêter':'Écouter ce verset')}
 }
 const info=t=>{msg=t;show()};
-$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):start(reprise()>=0?reprise():S[ps][2]+ra-1,S[ps][2]+rb-1,C.all,S[ps][2]+ra-1);
-const tap=v=>{if(Date.now()-pinchEnd<350)return;const i=+v.dataset.i,s=suraOf(i);if(cur!==q)return start(i,i,1);
+$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):sel&&cur===q?joueSel():start(reprise()>=0?reprise():S[ps][2]+ra-1,S[ps][2]+rb-1,C.all,S[ps][2]+ra-1);
+function joueSel(){const{i,seul}=sel,s=suraOf(i);if(!seul)sel=null;start(i,seul?i:S[s][2]+S[s][1]-1,1)}
+const tap=v=>{if(Date.now()-pinchEnd<350)return;sel=null;const i=+v.dataset.i,s=suraOf(i);if(cur!==q)return start(i,i,1);
   if(s!==ps)range(s);const n=ayaOf(i),dans=n>=ra&&n<=rb; // jusqu'à la fin de la sourate, ou du passage choisi dans Répéter
   start(i,S[s][2]+(dans?rb:S[s][1])-1,dans?C.all:1,S[s][2]+(dans?ra:n)-1)};
 // le verset touché : le mot sous le doigt, sinon le mot le plus proche sur la même ligne
@@ -226,8 +235,8 @@ for(const r of[q,dq]){
 m.addEventListener('touchstart',e=>{if(e.touches.length>1)clearTimeout(lpT)},{passive:true});
 m.addEventListener('contextmenu',e=>e.preventDefault());
 $('vm').onclick=e=>{if(e.target===$('vm')&&Date.now()-vmT>700)$('vm').close()};$('vmc').onclick=()=>$('vm').close();
-$('vm1').onclick=()=>{$('vm').close();const v=vEl(mv,cur);if(v)tap(v)};
-$('vm2').onclick=()=>{$('vm').close();if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));boucle=true;start(mv,mv,1)};
+$('vm1').onclick=()=>{$('vm').close();sel=null;const v=vEl(mv,cur);if(v)tap(v)};
+$('vm2').onclick=()=>{$('vm').close();sel=null;if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));boucle=true;start(mv,mv,1)};
 const togFav=i=>{C.fav=isFav(i)?C.fav.filter(f=>f[0]!==i):[...C.fav,[i,Date.now()]];save();favMark(i);show()};
 $('vm3').onclick=()=>{$('vm').close();togFav(mv)};
 // la liste des favoris
@@ -245,7 +254,7 @@ $('lp').onclick=()=>{boucle=!boucle;show()};
 $('sp').onclick=()=>{C.vit=VIT[(VIT.indexOf(C.vit)+1)%VIT.length];save();vitesse();show()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
 $('fl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.x){const i=+b.dataset.x;C.fav=C.fav.filter(f=>f[0]!==i);save();favMark(i);favs()}
-  else if(b.dataset.g){const i=+b.dataset.g;$('fd').close();if(cur!==q)await tab(0);stop();await goTo(i);mark(i);setTimeout(()=>{if(!run)mark(-1)},2500)}};
+  else if(b.dataset.g){const i=+b.dataset.g;$('fd').close();if(cur!==q)await tab(0);sel=null;stop();await goTo(i);choisir(i,true)}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;run&&run.a===i&&run.b===i?stop():start(i,i,1)});
 $('rec').innerHTML=VOIX.map((v,k)=>`<button class="tg" id="vx${k}">${v[0]}</button>`).join('');
 VOIX.forEach((_,k)=>$('vx'+k).onclick=()=>{C.voix=k;stop();fields();save()});
@@ -310,13 +319,13 @@ $('sl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t){const s=+b.dataset.t,x=tf(s);if(fini(s))mets(s,x[2]<nV(s)?x[2]:0);else{C.tf[s]=[nV(s),x[1],x[0]];save()}if(ouv===s)ouv=-1;suivi()}
   else if(b.dataset.a){const s=+b.dataset.a;mets(s,null,tf(s)[1]?0:1);suivi()}
   else if(b.dataset.o){const s=+b.dataset.o;ouv=ouv===s?-1:s;suivi()}
-  else if(b.dataset.go){const s=+b.dataset.go,i=S[s-1][2]+Math.min(tf(s)[0],nV(s)-1);await tab(0);stop();await goTo(i);mark(i);setTimeout(()=>{if(!run)mark(-1)},2500)}};
+  else if(b.dataset.go){const s=+b.dataset.go,i=S[s-1][2]+Math.min(tf(s)[0],nV(s)-1);await tab(0);sel=null;stop();await goTo(i);choisir(i,false)}};
 $('sl').onchange=e=>{const x=e.target.closest('[data-v]');if(!x)return;mets(+x.dataset.v,Math.round(+x.value||0));suivi()};
 
 /* ---------- Onglets ---------- */
 let keepTop=0;
 async function tab(k){
-  const v=[q,dq,sv][k];if(v===cur)return;if(cur===q)keepTop=m.scrollTop;stop();
+  const v=[q,dq,sv][k];if(v===cur)return;if(cur===q)keepTop=m.scrollTop;sel=null;stop();
   cur=v;[q,dq,sv].forEach(e=>e.hidden=e!==cur);document.body.classList.toggle('suivi',k===2);
   $('d1').hidden=k===2;$('d2').hidden=k!==1;for(const f of['a','b','all'])$('f-'+f).hidden=k===1;msg='';show();
   $('set').hidden=true;$('rep').setAttribute('aria-expanded',false);['t1','t2','t3'].forEach((e,j)=>$(e).setAttribute('aria-pressed',j===k));bars(true);
