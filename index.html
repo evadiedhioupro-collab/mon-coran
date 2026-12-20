@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Mon Coran</title>
 <meta name="claude:search" content="Lecteur du Coran complet en arabe, écriture du mushaf de Médine en blanc sur fond noir, couleurs du tajwid, zoom libre, menu défilant par sourate, verset, juz ou page. Écoute et répétition des versets, verset du jour à lire et récitation de mémoire avec détection des erreurs. Application de lecture et de mémorisation du Coran.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
@@ -9,6 +9,7 @@
 @font-face{font-family:noms;src:url(names.woff2) format("woff2")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html,body,#tb,footer,dialog{touch-action:manipulation}#tb,footer,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:var(--btn);border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.35;cursor:default}
@@ -36,7 +37,7 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 <div id="tb"><nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
 <header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
 <button id="taj" aria-pressed="false" aria-label="Couleurs du tajwid"><u></u><span>Tajwid</span></button>
-<button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
+<button class="ic" id="fb" aria-label="Mes favoris" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button><button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
 <div id="off" role="status" hidden></div></div>
 <style>
 main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
@@ -51,7 +52,7 @@ main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:au
 .pf{height:var(--h);display:flex;align-items:center;justify-content:center;gap:10px;color:#9a9a9a}.big .pf{height:96px}
 .pf::before,.pf::after{content:"";height:1px;width:min(22%,170px);background:linear-gradient(to left,#8a8a8a,#0000)}.pf::after{background:linear-gradient(to right,#8a8a8a,#0000)}
 .pf span{font:500 clamp(15px,.42em,30px)/1 "Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",serif;color:var(--ink);border:1px solid #8a8a8a;border-radius:1em;padding:.5em 1.5em}
-.v{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.v{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 .q i,.q em{font-style:normal;display:inline-block;height:var(--h);line-height:var(--h);vertical-align:top;margin-inline:.015em;white-space:nowrap}
 .k{font-weight:400}@media(min-width:700px){.q{padding-inline:24px}}.big{padding-inline:8px}
 .q em{position:relative;margin-inline:.03em}
@@ -93,7 +94,7 @@ footer{background:var(--bar);flex:none;padding:10px 12px}
 <div class="d" id="d1"><button class="rd" id="pl" aria-label="Écouter le passage"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
 <p aria-live="polite"><span id="l1"></span><small id="l2"></small></p><button class="tg" id="rep" aria-expanded="false" aria-controls="set">Répéter</button></div>
 <div id="d3" hidden>
-<div id="er" hidden><button class="sw" id="rt" role="switch" aria-checked="true"><span>Corriger aussi le tajwid</span><u></u></button><h3>Cette récitation</h3><ul class="lg" id="log"></ul><h3 id="ph">Récitations passées<button id="ef">Effacer</button></h3><ul class="lg" id="past"></ul><p><small id="dg2"></small></p></div>
+<div id="er" hidden><button class="sw" id="rt" role="switch" aria-checked="true"><span>Corriger aussi le tajwid</span><u></u></button><h3 id="lh">Cette récitation</h3><ul class="lg" id="log"></ul><h3 id="ph">Mes erreurs<button id="ef">Effacer les revues</button></h3><ul class="lg" id="past"></ul><p><small id="dg2"></small></p></div>
 <div id="pb" hidden><i></i></div><p class="st" aria-live="polite"><span id="r1"></span><small id="r2"></small></p>
 <div class="d"><button class="tg" id="eb" aria-expanded="false" aria-controls="er">Erreurs</button>
 <div class="gp"><button id="eye" aria-pressed="true" aria-label="Cacher les mots"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg></button><button id="nw" aria-label="Montrer le mot suivant"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="nv" aria-label="Montrer le verset suivant"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M19 5l-7 7 7 7"/></svg></button></div>
@@ -111,4 +112,19 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 </style>
 <dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
-<script type="module" src="app.js?v=7"></script></body></html>
+<dialog id="vm" aria-labelledby="vmt"><p id="vmt"></p><div class="mn"><button id="vm1">Écouter à partir d'ici</button><button id="vm2">Répéter ce verset en boucle</button><button id="vm3">Ajouter aux favoris</button></div><div class="d"><button id="vmc">Fermer</button></div></dialog>
+<dialog id="fd" aria-labelledby="fdt"><h2 id="fdt">Mes favoris</h2><ul class="lg" id="fl"></ul><div class="d"><button id="fdc">Fermer</button></div></dialog>
+<style>
+#fb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.fav em::before{border-color:#e3b341;border-width:max(2.5px,.045em)}
+#vmt{margin:2px 4px 12px;font-weight:600;text-align:center}.mn{display:grid;gap:8px}.mn button{text-align:start;padding:0 16px}
+#fd{max-height:calc(100dvh - 90px);display:none;flex-direction:column}#fd[open]{display:flex}#fd h2{font-size:20px;margin:2px 4px 10px}#fl{overflow:auto;flex:1}
+#fl li{display:block;padding:10px 2px}.fv{display:block;direction:rtl;font-size:28px;line-height:1.9;font-palette:--w;max-height:3.8em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,#0000)}#fl li.vide{border:0}
+.fr{display:flex;align-items:center;gap:8px;margin-top:4px}.fr>span{flex:1}.fr b{display:block;font-weight:600}
+.ic{padding:0;display:grid;place-items:center}.ic svg{width:22px;height:22px;fill:currentColor}[data-x] svg{fill:#e3b341}
+[data-play] .p2,[data-play][aria-pressed=true] .p1{display:none}[data-play][aria-pressed=true] .p2{display:inline}[data-play][aria-pressed=true]{background:var(--go);color:#062224}
+.ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ac button{min-height:38px;font-size:15px;padding:0 12px}.ac .ic{min-width:38px}
+.ac .ok[aria-pressed=true]{background:#1f4d36;color:var(--ok)}.ac .ok[aria-pressed=true]::before{content:"✓ "}.lg li.vu .w,.lg li.vu>span>small{opacity:.45}
+#ef[hidden]{display:none}
+</style>
+<script type="module" src="app.js?v=8"></script></body></html>

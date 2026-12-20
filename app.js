@@ -2,7 +2,7 @@ import {S,V,M,JZ,D} from './data.js';
 const $=i=>document.getElementById(i), m=$('m'), q=$('q'), dq=$('dq'), rq=$('rq'), KEY='mon-coran';
 // Installée = servie depuis son propre hébergement. Dans Claude, le son et le micro extérieurs sont bloqués.
 const APP=/github\.io$|^localhost$|^127\./.test(location.hostname);
-let C={size:40,auto:true,taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],hist:[],rt:true,eng:false,rv:6221};
+let C={size:40,auto:true,taj:true,vid:0,all:1,one:1,gap:0,voix:0,lu:[],hist:[],rt:true,eng:false,rv:6221,fav:[],last:-1};
 try{Object.assign(C,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch{}};
 
@@ -30,7 +30,7 @@ function words(i){
 }
 function verse(i){
   const[,a,n]=V[i],L=words(i).map((t,k)=>`<i data-w="${k+1}">${t}</i>`),last=L.pop();
-  return `<span class="v" data-i="${i}" role="button" tabindex="0" aria-label="Sourate ${suraOf(i)+1}, verset ${ayaOf(i)}">${L.join('<wbr>')}<wbr><b class="k">${last}<em>${ch(a+n-1)}</em></b></span>`;
+  return `<span class="v${isFav(i)?' fav':''}" data-i="${i}" role="button" tabindex="0" aria-label="Sourate ${suraOf(i)+1}, verset ${ayaOf(i)}">${L.join('<wbr>')}<wbr><b class="k">${last}<em>${ch(a+n-1)}</em></b></span>`;
 }
 const head=s=>`<h2 aria-label="Sourate ${S[s][0]}"><span aria-hidden="true">${String(s+1).padStart(3,'0')}surah</span></h2>`+(s&&s!==8?`<div class="bsm" style="font-family:p1"><i>${ch(0)}</i><i>${ch(1)}</i><i>${ch(2)}</i><i>${ch(3)}</i></div>`:'');
 const inPg=(p,h)=>`<span class="pg" style="font-family:p${p}">${h}</span>`;
@@ -39,6 +39,7 @@ function page(p,from=0,to=6235){
   for(let i=Math.max(from,PV[p][0]);i<=Math.min(to,PV[p][1]);i++){const s=suraOf(i);if(S[s][2]===i){if(run)h+=inPg(p,run);run='';h+=head(s)}run+=i?verse(i)+'<wbr>':`<span class="fx">${verse(0)}</span>`}
   const e=document.createElement('span');e.className='bl';e.dataset.p=p;e.innerHTML=h+inPg(p,run)+`<div class="pf" aria-label="Page ${p}"><span>${String(p).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c])}</span></div>`;return e;
 }
+const PLAY='<svg viewBox="0 0 24 24"><path class="p1" d="M7 4v16l13-8z"/><path class="p2" d="M6 6h12v12H6z"/></svg>',STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
 const vEl=(i,r=q)=>r.querySelector(`.v[data-i="${i}"]`);
 
 /* ---------- Plein écran : les barres s'effacent en descendant, reviennent en remontant ---------- */
@@ -107,6 +108,9 @@ m.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();
 m.addEventListener('touchmove',e=>{if(P&&e.touches.length===2){e.preventDefault();const t=two(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>P&&zoom(P.s*t.d/P.d,t.x,t.y,P.a))}},{passive:false});
 m.addEventListener('touchend',e=>{if(P&&e.touches.length<2){P=null;pinchEnd=Date.now();snap(.04);save();if(cur===q)fill()}});
 for(const g of['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
+// deux touches rapides sur une barre ne doivent jamais agrandir la page
+let tEnd=0;for(const z of[tb,ft,...document.querySelectorAll('dialog')])z.addEventListener('touchend',e=>{const t=Date.now();if(t-tEnd<350&&!e.target.closest('button,a,input,[role=switch],.wl'))e.preventDefault();tEnd=t},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 m.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();const r=m.getBoundingClientRect();zoom(C.size*Math.exp(-e.deltaY/150),e.clientX-r.left,e.clientY-r.top);save()}},{passive:false});
 addEventListener('resize',()=>{apply();if(cur===q)fill()});
 
@@ -135,7 +139,7 @@ const n3=n=>String(n).padStart(3,'0'), url=(i,v=C.voix)=>`https://everyayah.com/
 const alt=(i,v=C.voix)=>`https://cdn.islamic.network/quran/audio/${v?128:64}/${VOIX[v][2]}/${i+1}.mp3`;
 const au=new Audio();au.preload='auto';let run=null,timer=0,msg='',ps=-1,ra=1,rb=7;
 function range(s){ps=s;ra=1;rb=S[s][1];fields();show()}
-const mark=i=>{for(const r of[q,dq])r.querySelectorAll('.on').forEach(v=>v.classList.remove('on'));if(i>=0)vEl(i,cur)?.classList.add('on')};
+const mark=i=>{for(const r of[q,dq,rq])r.querySelectorAll('.on').forEach(v=>v.classList.remove('on'));if(i>=0)vEl(i,cur)?.classList.add('on')};
 const dayV=()=>D[day%D.length];
 const AS=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}; // iPad : dit au système si on écoute ou si on enregistre
 const SIL=URL.createObjectURL(new Blob([(()=>{const b=new DataView(new ArrayBuffer(844)),t=(o,x)=>[...x].forEach((c,k)=>b.setUint8(o+k,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,836,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,800,true);return b.buffer})()],{type:'audio/wav'}));
@@ -151,9 +155,9 @@ async function charge(i,v){
   return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
 function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(-1);show()}
-function start(a,b,all){clearTimeout(timer);au.pause();unlock();msg='';run={a,b,all,n:a,i:1,j:1,on:true,k:0};step()}
+function start(a,b,all,a0=a){clearTimeout(timer);au.pause();unlock();msg='';run={a:a0,b,all,n:a,i:1,j:1,on:true,k:0};step()}
 async function step(){
-  const r=run,i=r.n,k=++r.k;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;mark(i);
+  const r=run,i=r.n,k=++r.k;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;mark(i);if(cur===q){C.last=i;save()}
   const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),w=vr();if(b.top<w.top||b.bottom>w.bottom){m.scrollTop+=b.top-w.top-12;still()}}
   if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
   const t=setTimeout(()=>{if(run===r&&r.k===k&&r.attend){msg='Je charge la voix…';show()}},250);show();
@@ -167,7 +171,7 @@ function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.d
 function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
 function rate(){const r=run;if(!r||r.attend)return;if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
 function suivant(){const r=run;if(!r||r.attend||r.fin)return;r.fin=true;
-  if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a}else return stop()}
+  if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a}else{if(cur===q){C.last=-1;save()}return stop()}}
   r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},C.gap*(au.duration||0)*1000);show()}
 au.onerror=()=>{if(au.src!==SIL)rate()};
 au.onended=()=>{if(au.src!==SIL)suivant()};
@@ -176,19 +180,50 @@ setInterval(()=>{const r=run;if(!r?.on||r.attend||r.fin||au.src===SIL)return;
   if(au.ended||au.duration&&au.currentTime>=au.duration-.05)return suivant();
   if(au.currentTime!==r.vu){r.vu=au.currentTime;r.depuis=Date.now();return}
   const t=Date.now()-r.depuis;if(au.paused&&t>700&&t<3000)lance();else if(t>9000)rate()},400);
+const reprise=()=>{if(cur!==q||ps<0)return-1;const a=S[ps][2]+ra-1,b=S[ps][2]+rb-1,l=C.last;return l>a&&l<=b?l:-1};
 function show(){
   const on=run?.on;$('ic').setAttribute('d',on?'M5 3h5v18H5zM14 3h5v18h-5z':'M6 2.5v19L21.5 12z');$('pl').setAttribute('aria-label',on?'Mettre en pause':'Écouter');
-  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?`Verset ${ayaOf(run?run.n:dayV())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
-  const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
+  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?`Verset ${ayaOf(run?run.n:dayV())}`:reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
+  const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(run.all===1/0)p.push('en boucle');else if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
   $('l2').textContent=msg||p.join(', ')||VOIX[C.voix][0];
+  for(const b of document.querySelectorAll('[data-play]')){const o=!!(run?.on&&run.a===+b.dataset.play&&run.b===+b.dataset.play);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Arrêter':'Écouter ce verset')}
 }
 const info=t=>{msg=t;show()};
-$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):start(S[ps][2]+ra-1,S[ps][2]+rb-1,C.all);
-const tap=v=>{if(Date.now()-pinchEnd>350){const i=+v.dataset.i,s=suraOf(i);if(cur===q&&s!==ps)range(s);start(i,i,cur===q?C.all:1)}};
+$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):start(reprise()>=0?reprise():S[ps][2]+ra-1,S[ps][2]+rb-1,C.all,S[ps][2]+ra-1);
+const tap=v=>{if(Date.now()-pinchEnd<350)return;const i=+v.dataset.i,s=suraOf(i);if(cur!==q)return start(i,i,1);
+  if(s!==ps)range(s);const n=ayaOf(i),dans=n>=ra&&n<=rb; // jusqu'à la fin de la sourate, ou du passage choisi dans Répéter
+  start(i,S[s][2]+(dans?rb:S[s][1])-1,dans?C.all:1,S[s][2]+(dans?ra:n)-1)};
 // le verset touché : le mot sous le doigt, sinon le mot le plus proche sur la même ligne
 const proche=(r,x,y)=>{let b=null,d=90;for(const w of r.querySelectorAll('.v i,.v em')){const R=w.getBoundingClientRect();if(y<R.top||y>=R.bottom)continue;const k=x<R.left?R.left-x:x>R.right?x-R.right:0;if(k<d){d=k;b=w}}return b};
-q.onclick=dq.onclick=e=>{const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
+q.onclick=dq.onclick=e=>{if(lpf){lpf=0;return}const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
 q.onkeydown=dq.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.v')){e.preventDefault();tap(e.target)}};
+// appui long sur un verset : menu (écouter d'ici, répéter, favori)
+let lpf=0,lpT=0,lpX=0,lpY=0,mv=-1,vmT=0;
+const isFav=i=>C.fav.some(f=>f[0]===i);
+const favMark=i=>document.querySelectorAll(`.v[data-i="${i}"]`).forEach(e=>e.classList.toggle('fav',isFav(i)));
+function menu(i){mv=i;vmT=Date.now();$('vmt').textContent=`${S[suraOf(i)][0]}, verset ${ayaOf(i)}`;$('vm3').textContent=isFav(i)?'Retirer des favoris':'Ajouter aux favoris';$('vm').showModal()}
+for(const r of[q,dq]){
+  r.addEventListener('pointerdown',e=>{if(e.button)return;clearTimeout(lpT);lpf=0;lpX=e.clientX;lpY=e.clientY;
+    lpT=setTimeout(()=>{if(P)return;const s=document.elementsFromPoint(lpX,lpY).find(w=>w.matches('.v i,.v em')),v=(s||proche(r,lpX,lpY))?.closest('.v');if(v){lpf=1;menu(+v.dataset.i)}},550)});
+  r.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)clearTimeout(lpT)});
+  for(const t of['pointerup','pointercancel'])r.addEventListener(t,()=>clearTimeout(lpT));
+}
+m.addEventListener('touchstart',e=>{if(e.touches.length>1)clearTimeout(lpT)},{passive:true});
+m.addEventListener('contextmenu',e=>e.preventDefault());
+$('vm').onclick=e=>{if(e.target===$('vm')&&Date.now()-vmT>700)$('vm').close()};$('vmc').onclick=()=>$('vm').close();
+$('vm1').onclick=()=>{$('vm').close();const v=vEl(mv,cur);if(v)tap(v)};
+$('vm2').onclick=()=>{$('vm').close();if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));start(mv,mv,1/0)};
+$('vm3').onclick=()=>{$('vm').close();C.fav=isFav(mv)?C.fav.filter(f=>f[0]!==mv):[...C.fav,[mv,Date.now()]];save();favMark(mv)};
+// la liste des favoris
+async function favs(){
+  const L=[...C.fav].sort((x,y)=>y[1]-x[1]);await Promise.allSettled([...new Set(L.map(f=>V[f[0]][0]))].map(font));
+  $('fl').innerHTML=L.map(([i,t])=>`<li><span class="fv" style="font-family:p${V[i][0]}">${words(i).join(' ')}</span><span class="fr"><span><b>${S[suraOf(i)][0]}, verset ${ayaOf(i)}</b><small>Ajouté le ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small></span>
+    <button data-play="${i}" class="ic" aria-label="Écouter ce verset">${PLAY}</button><button data-g="${i}">Lire</button><button data-x="${i}" class="ic" aria-label="Retirer des favoris">${STAR}</button></span></li>`).join('')||`<li class="vide"><small>Aucun favori pour l'instant. Pour en ajouter un, garde le doigt appuyé sur un verset.</small></li>`;show()}
+$('fb').onclick=()=>{if(sess)return;$('fd').showModal();favs()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
+$('fl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x){const i=+b.dataset.x;C.fav=C.fav.filter(f=>f[0]!==i);save();favMark(i);favs()}
+  else if(b.dataset.g){const i=+b.dataset.g;$('fd').close();if(cur!==q)await tab(0);stop();await goTo(i);mark(i);setTimeout(()=>{if(!run)mark(-1)},2500)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b||sess||wait)return;const i=+b.dataset.play;run&&run.a===i&&run.b===i?stop():start(i,i,1)});
 $('rec').innerHTML=VOIX.map((v,k)=>`<button class="tg" id="vx${k}">${v[0]}</button>`).join('');
 VOIX.forEach((_,k)=>$('vx'+k).onclick=()=>{C.voix=k;stop();fields();save()});
 const F=[['a','Du verset',()=>1,()=>rb,1],['b','Au verset',()=>ra,()=>S[ps][1],1],['one','Répéter chaque verset',()=>1,()=>50,1,'×'],['all','Répéter le passage',()=>1,()=>50,1,'×'],['gap','Pause après',()=>0,()=>3,.5,'×']];
@@ -273,17 +308,21 @@ function onEvent(e){
   }
 }
 const why=e=>e.madd?`Madd ${e.madd.direction==='short'?'trop court':'trop long'} : environ ${Math.round(e.madd.held)} temps tenus, ${e.madd.expected.min===e.madd.expected.max?e.madd.expected.min:e.madd.expected.min+' à '+e.madd.expected.max} attendus`:ERR[e.errorClass]||'À revoir';
-const item=(i,w,c,d,sub)=>`<li class="${MEM.includes(c)?'mem':'pro'}"><span class="w" style="font-family:p${V[i][0]}">${words(i)[w-1]||''}</span><span>${d}<br><small>${sub}</small></span><button data-i="${i}">Revoir</button></li>`;
+const item=(i,w,c,d,sub,k)=>`<li class="${MEM.includes(c)?'mem':'pro'}${k!=null&&C.hist[k][5]?' vu':''}"><span class="w" style="font-family:p${V[i][0]}">${words(i)[w-1]||''}</span><span>${d}<br><small>${sub}</small>`+(k==null?'</span>':`<span class="ac"><button data-play="${i}" class="ic" aria-label="Écouter ce verset">${PLAY}</button><button data-i="${i}">Revoir</button><button data-k="${k}" class="ok" aria-pressed="${!!C.hist[k][5]}">${C.hist[k][5]?'Revu':'Marquer revu'}</button><button data-x="${k}" class="ic" aria-label="Supprimer cette erreur">×</button></span></span>`)+'</li>';
 async function log(){ // les plus récentes en haut
-  const L=[...errs.values()].reverse();$('eb').textContent=L.length?`Erreurs ${L.length}`:'Erreurs';
+  const L=[...errs.values()].reverse(),nv=C.hist.filter(x=>!x[5]).length,n=sess?L.length:nv;$('eb').textContent=n?`Erreurs ${n}`:'Erreurs';
   if($('er').hidden)return;
   await Promise.allSettled([...new Set([...L.map(e=>V[vid(e.location)][0]),...C.hist.map(x=>V[x[0]][0])])].map(font));if($('er').hidden)return;
-  $('log').innerHTML=L.map(e=>item(vid(e.location),e.location.word,e.errorClass,why(e),`Verset ${e.location.ayah}`)).join('')||'<li><small>Aucune erreur pour le moment</small></li>';
-  const H=[...C.hist].reverse();$('ph').hidden=!H.length;$('past').innerHTML=H.map(([i,w,c,d,t])=>item(i,w,c,d,`${S[suraOf(i)][0]}, verset ${ayaOf(i)}, le ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`)).join('');
+  $('lh').hidden=$('log').hidden=!sess;$('log').innerHTML=L.map(e=>item(vid(e.location),e.location.word,e.errorClass,why(e),`Verset ${e.location.ayah}`)).join('')||'<li><small>Aucune erreur pour le moment</small></li>';
+  const H=C.hist.map((x,k)=>[x,k]).reverse();$('ef').hidden=!C.hist.some(x=>x[5]);
+  $('past').innerHTML=H.map(([[i,w,c,d,t],k])=>item(i,w,c,d,`${S[suraOf(i)][0]}, verset ${ayaOf(i)}, le ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`,k)).join('')||'<li><small>Aucune erreur enregistrée. Elles apparaîtront ici après une récitation.</small></li>';show();
 }
 $('eb').onclick=()=>{const o=$('er').hidden;$('er').hidden=!o;$('eb').setAttribute('aria-expanded',o);log();diag()};
-$('er').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||sess||wait)return;C.rv=+b.dataset.i;save();$('eb').click();passage()};
-$('ef').onclick=()=>{C.hist=[];save();log()};
+$('er').onclick=e=>{if(sess||wait)return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const x=C.hist[+b.dataset.k];x[5]=x[5]?0:1;save();log()}
+  else if(b.dataset.x){C.hist.splice(+b.dataset.x,1);save();log()}
+  else if(b.dataset.i){stop();C.rv=+b.dataset.i;save();$('eb').click();passage()}};
+$('ef').onclick=()=>{C.hist=C.hist.filter(x=>!x[5]);save();log()};
 let tic=0,mi=null,lag=0,entendu=0,etat='';
 function say(t,d){
   $('mic').classList.toggle('rec',!!sess||!!demo);$('mic').classList.toggle('att',wait&&!sess);$('mic').setAttribute('aria-label',sess||demo?'Arrêter':'Réciter');
@@ -291,7 +330,7 @@ function say(t,d){
   $('r1').textContent=(t||(demo?'Exemple, pas ta récitation':sess?etat||'Récite, je t\'écoute':done?'Terminé':APP?'Touche le micro et récite':'Voir un exemple'))+' ';
   $('r2').textContent=d||(sess||demo||done?`${done} mots, ${e}`:APP?'':"Ta vraie récitation marchera dans l'app installée");
 }
-const diag=()=>{$('dg2').textContent=`Version 7. Moteur : ${til?til.model?.tier+' '+til.model?.backend:lp?'en cours':'non chargé'}. Micro : ${mi?`${mi.etat()}, ${mi.hz} Hz, ${mi.blocs} blocs, niveau ${Math.round(mi.db)} dB${mi.secours?', secours':''}, relances ${mi.essais}`:'fermé'}. Retard ${(lag/1000).toFixed(1)} s. ${derr}`};
+const diag=()=>{$('dg2').textContent=`Version 8. Moteur : ${til?til.model?.tier+' '+til.model?.backend:lp?'en cours':'non chargé'}. Micro : ${mi?`${mi.etat()}, ${mi.hz} Hz, ${mi.blocs} blocs, niveau ${Math.round(mi.db)} dB${mi.secours?', secours':''}, relances ${mi.essais}`:'fermé'}. Retard ${(lag/1000).toFixed(1)} s. ${derr}`};
 let derr='';const faute=(o,e)=>{derr=`${o} : ${e?.name||''} ${e?.message||e}`.slice(0,220);console.error(o,e)};
 function veille(){ // surveille l'écoute et dit ce qui se passe
   diag();if(!sess||!mi||wait)return;const muet=Date.now()-mi.dernier;
