@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Mon Coran</title>
-<meta name="claude:search" content="Lecteur du Coran complet en arabe, écriture du mushaf de Médine en blanc sur fond noir, couleurs du tajwid, zoom libre, menu défilant par sourate, verset, juz ou page. Écoute et répétition des versets, verset du jour à lire et récitation de mémoire avec détection des erreurs. Application de lecture et de mémorisation du Coran.">
+<meta name="claude:search" content="Lecteur du Coran complet en arabe, écriture du mushaf de Médine en blanc sur fond noir, couleurs du tajwid, zoom libre, menu défilant par sourate, verset, juz ou page. Écoute et répétition des versets, favoris, verset du jour, et suivi du tafsir et des sourates apprises, juz par juz.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon Coran"><meta name="theme-color" content="#232323">
 <style>
-:root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#5cc6c9;--ok:#58d898;--bad:#ff5c62;--h:2.28em}
+:root{color-scheme:dark;--ink:#eee;--mut:#a3a8ad;--line:#4a4a4a;--bar:#232323;--btn:#383838;--go:#eaa6cf;--gd:#2c1426;--pk:#4b2442;--ok:#58d898;--bad:#ff5c62;--h:2.28em}
 @font-face{font-family:noms;src:url(names.woff2) format("woff2")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -19,9 +19,9 @@ small{font-size:14px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-nav{background:var(--bar);display:flex;gap:4px;padding:6px 10px 0;flex:none}
-nav button{flex:1;padding:0 4px;background:none;color:var(--mut);border-radius:10px 10px 0 0;border-bottom:3px solid #0000}
-nav button[aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--go)}
+nav{background:var(--bar);padding:10px 12px 2px;flex:none}nav>div{display:flex;gap:4px;background:#0c0c0e;border-radius:14px;padding:4px}
+nav button{flex:1;min-height:40px;padding:0 4px;background:none;color:var(--mut);border-radius:11px}
+nav button[aria-pressed=true]{background:#2e2a2f;color:var(--go);font-weight:600}
 header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px 10px;flex:none}
 #su{flex:1;text-align:start;display:flex;align-items:center;gap:8px;line-height:1.2;padding:4px 12px}
 #su span{flex:1}#su b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#su small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -31,10 +31,10 @@ header{background:var(--bar);display:flex;align-items:center;gap:8px;padding:8px
 #taj[aria-pressed=true]{border-color:var(--ink)}#taj[aria-pressed=true] u{background:conic-gradient(#2b738b 0 12.5%,#5aa44e 0 25%,#39a2dc 0 37.5%,#a4a395 0 50%,#cc931d 0 62.5%,#ff7200 0 75%,#ff1900 0 87.5%,#ae250f 0)}
 .z{font-size:17px;padding:0 10px}.z+.z{font-size:22px}
 @media(max-width:480px){#taj span{display:none}#taj{padding:0 12px}}
-#off{background:#16302f;font-size:14px;padding:6px 14px;flex:none}
-@media (display-mode:standalone) and (min-width:700px){nav{padding-top:22px}footer{padding-bottom:20px}}
+#off{background:#3a1d33;font-size:14px;padding:6px 14px;flex:none}
+@media (display-mode:standalone) and (min-width:700px){nav{padding-top:24px}footer{padding-bottom:20px}}
 </style>
-<div id="tb"><nav><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Récitation</button></nav>
+<div id="tb"><nav><div><button id="t1" aria-pressed="true">Coran</button><button id="t2" aria-pressed="false">Verset du jour</button><button id="t3" aria-pressed="false">Suivi</button></div></nav>
 <header><button id="su" aria-haspopup="dialog"><span><b id="sn"></b><small id="si"></small></span><svg viewBox="0 0 14 9"><path d="m1 1 6 6 6-6"/></svg></button>
 <button id="taj" aria-pressed="false" aria-label="Couleurs du tajwid"><u></u><span>Tajwid</span></button>
 <button class="ic" id="fb" aria-label="Mes favoris" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button><button class="z" id="zo" aria-label="Réduire le texte">A−</button><button class="z" id="zi" aria-label="Agrandir le texte">A+</button></header>
@@ -58,16 +58,21 @@ main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:au
 .q em{position:relative;margin-inline:.03em}
 .q em::before{content:"";position:absolute;left:calc(50% + .066em);top:calc(1.25em + 0px);width:.94em;height:.94em;margin:-.47em;border:max(1.5px,.026em) solid;border-radius:50%;z-index:-1}
 .q{isolation:isolate}
-.on em::before{background:#16480f}.on i{background:#5cc6c91f;margin-inline:0;padding-inline:.015em}
+.on em::before{background:var(--pk)}.on i{background:#eaa6cf26;margin-inline:0;padding-inline:.015em}
 </style>
-<main id="m"><div id="q" class="q"></div><div id="dq" class="q" hidden></div><div id="rq" class="q" hidden></div></main>
+<main id="m"><div id="q" class="q"></div><div id="dq" class="q" hidden></div><div id="sv" hidden>
+<div class="sh"><svg viewBox="0 0 132 132" role="img" aria-labelledby="s1"><circle cx="66" cy="66" r="56" fill="none" stroke="#26282d" stroke-width="12"/><circle id="rgv" cx="66" cy="66" r="56" fill="none" stroke="#58d898" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 352" transform="rotate(-90 66 66)"/><text id="rgn" x="66" y="68" text-anchor="middle">0</text><text x="66" y="91" text-anchor="middle" class="t2">sur 114</text></svg>
+<div><h1>Mon suivi</h1><p id="s1"></p><p id="s2"></p></div></div>
+<div class="sj"><div class="jw"><select id="jz" aria-label="Choisir le juz"></select><svg viewBox="0 0 14 9" aria-hidden="true"><path d="m1 1 6 6 6-6"/></svg></div>
+<div class="sf" role="group" aria-label="Afficher"><button data-f="0">Toutes</button><button data-f="1">À faire</button><button data-f="2">Finies</button></div></div>
+<p id="jd"></p><ul id="sl"></ul></div></main>
 <style>
 footer{background:var(--bar);flex:none;padding:10px 12px}
 .d{display:flex;align-items:center;gap:12px}
 .d p{margin:0;flex:1}.d p small{display:block}
 .rd{width:56px;height:56px;border:3px solid var(--ink);border-radius:50%;padding:0;display:grid;place-items:center;flex:none;background:none}
 .rd svg{width:24px;height:24px;fill:currentColor}
-.tg[aria-expanded=true],.tg[aria-pressed=true]{background:var(--go);color:#062224}
+.tg[aria-expanded=true],.tg[aria-pressed=true]{background:var(--go);color:var(--gd)}
 #set{padding-bottom:12px}
 #set .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 #set .g div{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
@@ -76,31 +81,41 @@ footer{background:var(--bar);flex:none;padding:10px 12px}
 #set output{font-size:20px;font-variant-numeric:tabular-nums}
 .seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;line-height:1.2;padding:6px}
 #d2{margin-bottom:10px}.ar{font-size:30px;line-height:1;padding:0}#d2 p{text-align:center}
-#mic{width:68px;height:68px;border:0;background:var(--ok);color:#06281a}#mic svg{width:32px;height:32px}#mic.rec{background:var(--bad);color:#fff;box-shadow:0 0 0 calc(var(--lv,0)*13px) #ff5c6266;transition:box-shadow .08s}#mic.att{opacity:.55}
-#d3 .d{gap:8px}#d3 .st{margin:0 2px 8px;text-align:center}
-#eb{border-radius:22px;white-space:nowrap}.gp{display:flex;background:var(--btn);border-radius:22px;margin-inline-end:auto}.gp button{background:none;border-radius:22px;padding:0;width:48px;display:grid;place-items:center}
-.gp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gp button[aria-pressed=true]{background:var(--ok);color:#06281a}
-#pb{height:6px;border-radius:3px;background:#444;overflow:hidden;margin-bottom:10px}#pb i{display:block;height:100%;width:0;background:var(--ok)}
-#er{max-height:42vh;overflow:auto;margin-bottom:10px}#er h3{font-size:16px;margin:14px 2px 6px;display:flex;align-items:center;justify-content:space-between}#er .sw{display:flex;align-items:center;gap:12px;width:100%;text-align:start}#er .sw span{flex:1}
-#er .sw u{width:46px;height:28px;border-radius:14px;background:#6d7276;position:relative;flex:none}#er .sw u::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}#er .sw[aria-checked=true] u{background:var(--ok)}#er .sw[aria-checked=true] u::after{left:21px}
 .lg{margin:0;padding:0;list-style:none}.lg li{border-top:1px solid var(--line);padding:6px 2px;display:flex;gap:12px;align-items:center}.lg li>span:nth-child(2){flex:1}
-.lg .w{font-size:34px;line-height:1.7;flex:none;direction:rtl}.lg .mem .w{font-palette:--r}.lg .pro .w{font-palette:--w;border-bottom:3px solid #ff9a3d}
-#rq.hid .v i{visibility:hidden}#rq.hid .v i.sh{visibility:visible}#rq i.aid{opacity:.55}
-#rq:not(.t) i.ok{font-palette:--g}#rq i.cu{background:linear-gradient(var(--ok) 0 0) 50% 88%/86% .055em no-repeat}#rq i.pro{background:linear-gradient(#ff9a3d 0 0) 50% 88%/86% .055em no-repeat}#rq i.bad{font-palette:--r;background:linear-gradient(var(--bad) 0 0) 50% 88%/86% .055em no-repeat}
 </style>
 <footer>
 <div id="set" hidden><div class="seg" id="rec" role="group" aria-label="Récitateur"></div><div class="g" id="stp"></div></div>
 <div class="d" id="d2" hidden><button class="ar" id="dp" aria-label="Verset de la veille">‹</button><p><span id="dl"></span><small id="ds"></small></p><button class="ar" id="dn" aria-label="Verset du lendemain">›</button><button class="tg" id="lu" aria-pressed="false">Je l'ai lu</button></div>
 <div class="d" id="d1"><button class="rd" id="pl" aria-label="Écouter le passage"><svg viewBox="0 0 24 24"><path id="ic" d=""/></svg></button>
 <p aria-live="polite"><span id="l1"></span><small id="l2"></small></p><button class="tg" id="rep" aria-expanded="false" aria-controls="set">Répéter</button></div>
-<div id="d3" hidden>
-<div id="er" hidden><button class="sw" id="rt" role="switch" aria-checked="true"><span>Corriger aussi le tajwid</span><u></u></button><h3 id="lh">Cette récitation</h3><ul class="lg" id="log"></ul><h3 id="ph">Mes erreurs<button id="ef">Effacer les revues</button></h3><ul class="lg" id="past"></ul><p><small id="dg2"></small></p></div>
-<div id="pb" hidden><i></i></div><p class="st" aria-live="polite"><span id="r1"></span><small id="r2"></small></p>
-<div class="d"><button class="tg" id="eb" aria-expanded="false" aria-controls="er">Erreurs</button>
-<div class="gp"><button id="eye" aria-pressed="true" aria-label="Cacher les mots"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg></button><button id="nw" aria-label="Montrer le mot suivant"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="nv" aria-label="Montrer le verset suivant"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M19 5l-7 7 7 7"/></svg></button></div>
-<button class="rd" id="mic" aria-label="Réciter"><svg viewBox="0 0 24 24"><path id="mi" d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm7-4h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button></div></div>
 </footer>
 <style>
+body.suivi header,body.suivi footer{display:none}
+#sv{max-width:820px;margin:0 auto;padding:22px 18px 40px}
+.sh{display:flex;align-items:center;gap:22px;margin-bottom:22px}.sh svg{width:120px;height:120px;flex:none}.sh text{fill:var(--ink);font:700 30px -apple-system,system-ui,sans-serif}.sh .t2{fill:var(--mut);font:400 13px -apple-system,system-ui,sans-serif}
+.sh h1{margin:0 0 8px;font-size:28px}.sh p{margin:4px 0;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}#s1 b{color:var(--ok)}#s2 b{color:var(--go)}#s2 svg{width:16px;height:16px;fill:var(--go)}
+.sj{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.jw{position:relative;margin-inline-end:auto}
+#jz{appearance:none;-webkit-appearance:none;font:700 24px/1 -apple-system,system-ui,sans-serif;color:var(--ink);background:#1b1a1d;border:0;border-radius:14px;min-height:48px;padding:0 46px 0 16px;cursor:pointer}
+.jw svg{position:absolute;right:16px;top:50%;width:14px;margin-top:-4px;fill:none;stroke:var(--go);stroke-width:2.2;pointer-events:none}
+.sf{display:flex;gap:4px;background:#1b1a1d;border-radius:12px;padding:3px}.sf button{min-height:38px;padding:0 14px;border-radius:9px;background:none;color:var(--mut);font-size:15px}.sf button[aria-pressed=true]{background:#2e2a2f;color:var(--ink);font-weight:600}
+#jd{margin:10px 2px 14px;color:var(--mut);font-size:15px}
+#sl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#sl>li{background:#17181b;border-radius:16px;padding:8px 10px}#sl>li.fi{background:#11291d}#sl>li.vide{background:none;text-align:center;padding:20px}
+.l1{display:flex;align-items:center;gap:8px}
+.sn{flex:1;display:flex;align-items:center;gap:12px;background:none;padding:2px 4px;text-align:start;min-height:52px}
+.no{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#26282d;font-size:14px;font-weight:600;flex:none;font-variant-numeric:tabular-nums}.fi .no{background:var(--ok);color:#06281a}
+.nm{flex:1}.nm b{display:block;font-size:17px;font-weight:600}.nm small{display:block;font-size:13.5px}
+.ca{font:400 30px/1 noms;color:#8d8790;flex:none;direction:ltr;margin-inline-end:4px}.fi .ca{color:#8fc9a8}@media(max-width:620px){.ca{display:none}}
+.pt,.pa{min-height:40px;border-radius:20px;padding:0 13px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;background:#26282d;color:var(--mut);flex:none}
+.pt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.pa svg{width:15px;height:15px;fill:currentColor}
+.pt[aria-pressed=true]{background:var(--ok);color:#06281a}.pa[aria-pressed=true]{background:var(--pk);color:#f7d6ea}.pa[aria-pressed=true] svg{fill:var(--go)}
+@media(max-width:480px){.pt,.pa{padding:0 10px;font-size:0;gap:0}.pt svg,.pa svg{width:18px;height:18px}}
+.l2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 4px 4px 52px}
+.bar{flex:1 1 120px;height:6px;border-radius:3px;background:#2c2c31;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.st{width:44px;padding:0;font-size:22px;color:var(--go);background:#26282d;border-radius:12px}
+.l2 label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}.l2 label span{white-space:nowrap}
+.l2 input{width:64px;min-height:44px;border:0;border-radius:10px;background:#0c0c0e;color:var(--ink);font:700 20px -apple-system,system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.oc{background:none;color:var(--go);padding:0 6px;font-size:15px}
 dialog{border:0;padding:14px;width:min(560px,calc(100vw - 20px));background:#17191d;color:var(--ink);border-radius:20px;margin:70px auto auto}
 dialog::backdrop{background:#000a}
 #wh{display:grid;grid-template-columns:62px minmax(0,1fr) 54px 62px;gap:6px;text-align:center}
@@ -108,7 +123,7 @@ dialog::backdrop{background:#000a}
 .wl{height:260px;overflow-y:scroll;scroll-snap-type:y mandatory;padding-block:108px;scrollbar-width:none;background:linear-gradient(#333 0 0) 0 50%/100% 44px no-repeat;border-radius:10px;overscroll-behavior:contain;-webkit-mask:linear-gradient(#0000,#000 40%,#000 60%,#0000);mask:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
 .wl::-webkit-scrollbar{display:none}
 .wl div{height:44px;line-height:44px;scroll-snap-align:center;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-variant-numeric:tabular-nums}
-dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color:#062224;font-weight:600}
+dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color:var(--gd);font-weight:600}
 </style>
 <dialog id="dg" aria-label="Choisir une sourate"><div id="wh"><small>Verset</small><small>Sourate</small><small>Juz</small><small>Page</small><div class="wl" id="w0" tabindex="0" aria-label="Verset"></div><div class="wl" id="w1" tabindex="0" aria-label="Sourate"></div><div class="wl" id="w2" tabindex="0" aria-label="Juz"></div><div class="wl" id="w3" tabindex="0" aria-label="Page"></div></div>
 <div class="d"><button id="cl">Fermer</button><button id="go">Aller</button></div></dialog>
@@ -122,9 +137,9 @@ dialog .d{margin-top:12px}dialog .d button{flex:1}#go{background:var(--go);color
 #fl li{display:block;padding:10px 2px}.fv{display:block;direction:rtl;font-size:28px;line-height:1.9;font-palette:--w;max-height:3.8em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,#0000)}#fl li.vide{border:0}
 .fr{display:flex;align-items:center;gap:8px;margin-top:4px}.fr>span{flex:1}.fr b{display:block;font-weight:600}
 .ic{padding:0;display:grid;place-items:center}.ic svg{width:22px;height:22px;fill:currentColor}[data-x] svg{fill:#e3b341}
-[data-play] .p2,[data-play][aria-pressed=true] .p1{display:none}[data-play][aria-pressed=true] .p2{display:inline}[data-play][aria-pressed=true]{background:var(--go);color:#062224}
+[data-play] .p2,[data-play][aria-pressed=true] .p1{display:none}[data-play][aria-pressed=true] .p2{display:inline}[data-play][aria-pressed=true]{background:var(--go);color:var(--gd)}
 .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ac button{min-height:38px;font-size:15px;padding:0 12px}.ac .ic{min-width:38px}
 .ac .ok[aria-pressed=true]{background:#1f4d36;color:var(--ok)}.ac .ok[aria-pressed=true]::before{content:"✓ "}.lg li.vu .w,.lg li.vu>span>small{opacity:.45}
 #ef[hidden]{display:none}
 </style>
-<script type="module" src="app.js?v=8"></script></body></html>
+<script type="module" src="app.js?v=9"></script></body></html>
