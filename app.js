@@ -177,7 +177,7 @@ async function step(){
   r.reste=u?[]:[url(x),alt(x)];joue(u||r.reste.shift());
   son(bs?i:r.n<r.b?r.n+1:i).catch(()=>{}); // le suivant est prêt d'avance
 }
-function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';pose(0);$('tc').textContent='0:00';$('tr').textContent='';
+function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';lecteur();pose(0);$('tc').textContent='0:00';$('tr').textContent='';
   if(au.src===u){try{au.currentTime=0}catch{}}else au.src=u;
   if(r.on)lance();show()}
 function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
@@ -201,7 +201,8 @@ au.addEventListener('loadedmetadata',vitesse);au.addEventListener('play',vitesse
 const mm=t=>isFinite(t)&&t>=0?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
 const sk=$('sk');let tire=false;const pose=f=>{sk.value=Math.round(f*1000);sk.style.setProperty('--p',f*100+'%')};
 const heure=t=>{const d=au.duration;$('tc').textContent=mm(t);$('tr').textContent=isFinite(d)?'−'+mm(d-t):''};
-au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run||tire)return;const d=au.duration,t=au.currentTime;heure(t);pose(d?Math.min(1,t/d):0)});
+au.addEventListener('timeupdate',()=>{if(au.src===SIL||!run||tire)return;const d=au.duration,t=au.currentTime;heure(t);pose(d?Math.min(1,t/d):0);
+  if(isFinite(d)&&d>0)try{navigator.mediaSession?.setPositionState?.({duration:d,playbackRate:au.playbackRate||1,position:Math.min(t,d)})}catch{}});
 // le petit rond : on le tire pour revenir en arrière (ou avancer) dans le verset
 sk.addEventListener('input',()=>{tire=true;const d=au.duration;if(!isFinite(d))return;sk.style.setProperty('--p',sk.value/10+'%');heure(sk.value/1000*d)});
 sk.addEventListener('change',()=>{const d=au.duration;if(run&&!run.attend&&isFinite(d)){try{au.currentTime=sk.value/1000*d}catch{}if(run.fin){run.fin=false}}tire=false});
@@ -213,7 +214,7 @@ function show(){
   $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?(run?.bsm?'Basmala':`Verset ${ayaOf(run?run.n:dayV())}`):sel&&cur===q?(sel.seul?`Verset ${ayaOf(sel.i)}`:`À partir du verset ${ayaOf(sel.i)}`):reprise()>=0?`Reprendre au verset ${ayaOf(reprise())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
   const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(boucle)p.push('en boucle');else if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
   $('l2').textContent=msg||p.join(', ')||VOIX[C.voix][0];
-  $('prg').hidden=!run;$('pv').disabled=$('nx').disabled=sk.disabled=!run;$('lp').setAttribute('aria-pressed',boucle);$('spv').textContent=String(C.vit).replace('.',',')+'×';$('sp').setAttribute('aria-label',`Vitesse ${$('spv').textContent}`);
+  $('prg').hidden=!run;if(navigator.mediaSession)try{navigator.mediaSession.playbackState=run?.on?'playing':run?'paused':'none'}catch{}$('pv').disabled=$('nx').disabled=sk.disabled=!run;$('lp').setAttribute('aria-pressed',boucle);$('spv').textContent=String(C.vit).replace('.',',')+'×';$('sp').setAttribute('aria-label',`Vitesse ${$('spv').textContent}`);
   const vc=vCur();$('fv').setAttribute('aria-pressed',vc>=0&&isFav(vc));
   for(const b of document.querySelectorAll('[data-play]')){const o=!!(run?.on&&run.a===+b.dataset.play&&run.b===+b.dataset.play);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Arrêter':'Écouter ce verset')}
 }
@@ -257,13 +258,30 @@ for(const t of['pointerup','pointerleave','pointercancel'])$('fv').addEventListe
 $('fv').oncontextmenu=e=>e.preventDefault();
 $('fv').onclick=()=>{if(fvL){fvL=0;return}const i=vCur();if(i<0)return liste();togFav(i);const t=isFav(i)?`Verset ${ayaOf(i)} ajouté aux favoris`:`Verset ${ayaOf(i)} retiré des favoris`;info(t);setTimeout(()=>{if(msg===t){msg='';show()}},2500)};
 $('lp').onclick=()=>{boucle=!boucle;show()};
-const saute=d=>{const r=run;if(!r)return;const s=suraOf(r.n),fin=S[s][2]+S[s][1]-1;clearTimeout(timer);
+const saute=d=>{const r=run;if(!r)return;const s=suraOf(r.n),deb=S[s][2],fin=deb+S[s][1]-1;clearTimeout(timer);
   if(d<0&&!r.bsm&&!r.attend&&au.currentTime>3){try{au.currentTime=0}catch{}if(!r.on){r.on=true;lance()}return show()} // plus de 3 s : on reprend le verset au début
-  if(r.bsm){if(d<0){try{au.currentTime=0}catch{}return}r.bsm=false}
-  else if(d>0){if(r.n>=fin)return stop();r.n++;if(r.n>r.b)r.b=r.n}
-  else if(r.n>S[s][2]){r.n--;if(r.n<r.a)r.a=r.n}else if(BIS(s))r.bsm=true;
+  const autre=(t,i,b,bsm)=>{r.n=r.a=i;r.b=b;r.bsm=bsm;r.all=r.j=1;if(cur===q)range(t)};
+  if(d>0){
+    if(r.bsm)r.bsm=false;
+    else if(r.n<fin){r.n++;if(r.n>r.b)r.b=r.n}
+    else if(s<113)autre(s+1,S[s+1][2],S[s+1][2]+S[s+1][1]-1,BIS(s+1)); // après le dernier verset : la sourate suivante
+    else return stop();
+  }else{
+    if(!r.bsm&&r.n>deb){r.n--;if(r.n<r.a)r.a=r.n}
+    else if(!r.bsm&&BIS(s))r.bsm=true;
+    else if(s>0){const v=S[s][2]-1;autre(s-1,v,v,false)} // avant la basmala : le dernier verset de la sourate d'avant
+    else{try{au.currentTime=0}catch{}return}
+  }
   au.pause();r.i=1;r.on=true;unlock();step()};
 $('pv').onclick=()=>saute(-1);$('nx').onclick=()=>saute(1);
+const MS=navigator.mediaSession,ICO=new URL('icone-lune-512.png',location).href;
+function lecteur(){if(!MS||!run)return;const i=run.n,s=suraOf(i);
+  try{MS.metadata=new MediaMetadata({title:`${s+1}. ${S[s][0]} · ${run.bsm?'Basmala':'verset '+ayaOf(i)}`,artist:VOIX[C.voix][0],album:'Mon Coran',artwork:[{src:ICO,sizes:'512x512',type:'image/png'}]})}catch{}}
+if(MS){const ah=(n,f)=>{try{MS.setActionHandler(n,f)}catch{}};
+  ah('play',()=>{if(!run?.on)$('pl').click()});ah('pause',()=>{if(run?.on)$('pl').click()});
+  ah('previoustrack',()=>saute(-1));ah('nexttrack',()=>saute(1));
+  ah('seekto',e=>{if(run&&!run.attend&&isFinite(au.duration))try{au.currentTime=e.seekTime}catch{}});
+  ah('seekbackward',null);ah('seekforward',null)}
 $('sp').onclick=()=>{C.vit=VIT[(VIT.indexOf(C.vit)+1)%VIT.length];save();vitesse();show()};$('fdc').onclick=()=>$('fd').close();$('fd').onclick=e=>{if(e.target===$('fd'))$('fd').close()};
 $('fl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.x){const i=+b.dataset.x;C.fav=C.fav.filter(f=>f[0]!==i);save();favMark(i);favs()}
