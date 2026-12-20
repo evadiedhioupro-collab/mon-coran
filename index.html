@@ -65,7 +65,9 @@ main{position:fixed;inset:0;padding:var(--tp,110px) 0 var(--bt,76px);overflow:au
 <div><h1>Mon suivi</h1><p id="s1"></p><p id="s2"></p></div></div>
 <div class="sj"><div class="jw"><select id="jz" aria-label="Choisir le juz"></select><svg viewBox="0 0 14 9" aria-hidden="true"><path d="m1 1 6 6 6-6"/></svg></div>
 <div class="sf" role="group" aria-label="Afficher"><button data-f="0">Toutes</button><button data-f="1">À faire</button><button data-f="2">Finies</button></div></div>
-<p id="jd"></p><ul id="sl"></ul></div></main>
+<p id="jd"></p><ul id="sl"></ul>
+<details class="tx"><summary>Transférer mes données</summary><p>Pour retrouver tes favoris, ton suivi et tes versets du jour lus sur un autre appareil : envoie-les d'ici (par AirDrop, Notes ou Messages), puis récupère le fichier sur l'autre appareil. Rien n'est effacé, ce qui manque est ajouté.</p>
+<div class="xb"><button id="xe">Envoyer mes données</button><button id="xi">Récupérer un fichier</button></div><input type="file" id="xf" accept=".json,application/json,text/plain" hidden><p id="xm" role="status"></p></details></div></main>
 <style>
 footer{background:var(--bar);flex:none;padding:10px 12px}
 .d{display:flex;align-items:center;gap:12px}
@@ -190,4 +192,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #pl.rd{margin:0 2px}
 @media(max-width:480px){.sx{width:40px;min-width:40px}.cb{max-width:54px}.cb span{font-size:10.5px}#pl.rd{width:56px;height:56px}}
 </style>
-<script type="module" src="app.js?v=12"></script></body></html>
+<style>
+.tx{margin:44px 4px 8px;font-size:14px;color:var(--mut)}.tx summary{list-style:none;text-align:center;cursor:pointer;opacity:.55;padding:10px}.tx summary::-webkit-details-marker{display:none}
+.tx p{margin:6px 4px 12px;line-height:1.45}.xb{display:flex;gap:10px;flex-wrap:wrap}.xb button{flex:1;border-radius:14px;background:#1b1a1d}#xm{color:var(--ink)}
+</style>
+<script type="module" src="app.js?v=13"></script></body></html>

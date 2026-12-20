@@ -335,6 +335,24 @@ $('sl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.dataset.go){const s=+b.dataset.go,i=S[s-1][2]+Math.min(tf(s)[0],nV(s)-1);await tab(0);sel=null;stop();await goTo(i);choisir(i,false)}};
 $('sl').onchange=e=>{const x=e.target.closest('[data-v]');if(!x)return;mets(+x.dataset.v,Math.round(+x.value||0));suivi()};
 
+/* ---------- Transférer ses données d'un appareil à l'autre ---------- */
+const xm=t=>{$('xm').textContent=t};
+$('xe').onclick=async()=>{
+  const f=new File([JSON.stringify({app:'mon-coran',v:1,le:new Date().toISOString(),fav:C.fav,tf:C.tf,lu:C.lu})],'mon-coran-donnees.json',{type:'application/json'});
+  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'Mes données Mon Coran'});return xm('Envoyé.')}}catch(e){if(e.name==='AbortError')return}
+  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click();xm('Le fichier est enregistré dans tes téléchargements.')};
+$('xi').onclick=()=>$('xf').click();
+$('xf').onchange=async()=>{const f=$('xf').files[0];$('xf').value='';if(!f)return;let d;
+  try{d=JSON.parse(await f.text())}catch{return xm("Ce fichier n'est pas lisible.")}
+  if(d?.app!=='mon-coran')return xm('Ce fichier ne vient pas de Mon Coran.');
+  const nf=(Array.isArray(d.fav)?d.fav:[]).filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>=0&&x[0]<V.length&&!isFav(x[0]));
+  C.fav=[...C.fav,...nf.map(x=>[x[0],+x[1]||Date.now()])];
+  let ns=0;for(const[k,x]of Object.entries(d.tf&&typeof d.tf==='object'?d.tf:{})){const s=+k;if(!(s>=1&&s<=114)||!Array.isArray(x))continue;
+    const o=tf(s),p=Math.min(nV(s),Math.max(o[0],Math.round(+x[0])||0)),ap=o[1]||x[1]?1:0;if(p===o[0]&&ap===o[1])continue;ns++;C.tf[s]=[p,ap,o[2]||0]}
+  const nl=(Array.isArray(d.lu)?d.lu:[]).filter(x=>Number.isInteger(x)&&x>=0&&!C.lu.includes(x));C.lu=[...C.lu,...nl];save();
+  nf.forEach(x=>favMark(x[0]));suivi();
+  xm(nf.length+ns+nl.length?`C'est fait : ${nf.length} favori${nf.length>1?'s':''}, ${ns} sourate${ns>1?'s':''} du suivi et ${nl.length} verset${nl.length>1?'s':''} du jour ajoutés.`:'Tout y était déjà, rien à ajouter.')};
+
 /* ---------- Onglets ---------- */
 let keepTop=0;
 async function tab(k){
