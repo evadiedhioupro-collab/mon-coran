@@ -73,7 +73,7 @@ async function goTo(i,block=0){
   const e=vEl(i),first=S[suraOf(i)][2]===i;
   let y=e.querySelector('i').getBoundingClientRect().top-vr().top+m.scrollTop;
   if(first){const h=e.closest('.bl'),hs=[...h.querySelectorAll('h2')].filter(x=>x.compareDocumentPosition(e)&4).pop();if(hs)y=hs.getBoundingClientRect().top-vr().top+m.scrollTop}
-  m.scrollTop=y;still();C.vid=i;where(i);save();
+  m.scrollTop=y;still();C.vid=i;if(cur===q)where(i);save();
 }
 async function fill(){
   if(busy)return;busy=true;const g=gen;
@@ -133,32 +133,61 @@ $('go').onclick=()=>{$('dg').close();if(cur===rq){C.rv=pk;save();passage()}else{
 const VOIX=[['Abdullah Basfar','Abdullah_Basfar_192kbps','ar.abdullahbasfar'],['Mishary Al-Afasy','Alafasy_128kbps','ar.alafasy']];
 const n3=n=>String(n).padStart(3,'0'), url=(i,v=C.voix)=>`https://everyayah.com/data/${VOIX[v][1]}/${n3(suraOf(i)+1)}${n3(ayaOf(i))}.mp3`;
 const alt=(i,v=C.voix)=>`https://cdn.islamic.network/quran/audio/${v?128:64}/${VOIX[v][2]}/${i+1}.mp3`;
-const au=new Audio();let run=null,timer=0,msg='',ps=-1,ra=1,rb=7,second=false;
+const au=new Audio();au.preload='auto';let run=null,timer=0,msg='',ps=-1,ra=1,rb=7;
 function range(s){ps=s;ra=1;rb=S[s][1];fields();show()}
 const mark=i=>{for(const r of[q,dq])r.querySelectorAll('.on').forEach(v=>v.classList.remove('on'));if(i>=0)vEl(i,cur)?.classList.add('on')};
 const dayV=()=>D[day%D.length];
-function stop(){clearTimeout(timer);au.pause();run=null;mark(-1);show()}
-function start(a,b,all){clearTimeout(timer);msg='';run={a,b,all,n:a,i:1,j:1,on:true};step()}
-async function step(){
-  const i=run.n;if(cur===q&&!vEl(i))await goTo(i);if(!run)return;mark(i);
-  const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),r=vr();if(b.top<r.top||b.bottom>r.bottom){m.scrollTop+=b.top-r.top-12;still()}}
-  if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
-  second=false;play(url(i));show();
+const AS=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}; // iPad : dit au système si on écoute ou si on enregistre
+const SIL=URL.createObjectURL(new Blob([(()=>{const b=new DataView(new ArrayBuffer(844)),t=(o,x)=>[...x].forEach((c,k)=>b.setUint8(o+k,c.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,836,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,800,true);return b.buffer})()],{type:'audio/wav'}));
+let ouvert=false;const unlock=()=>{AS('playback');if(ouvert)return;au.src=SIL;au.play().then(()=>{ouvert=true},e=>{ouvert=e.name!=='NotAllowedError'})}; // le son doit être débloqué pendant le toucher
+// Chaque verset écouté est gardé sur l'appareil : il repart tout de suite, même sans internet
+const sons=new Map(),bloque=new Map(),demandes=new Map();
+function son(i,v=C.voix){const k=v+'/'+i;if(sons.has(k))return Promise.resolve(sons.get(k));
+  if(!demandes.has(k))demandes.set(k,charge(i,v).then(u=>{if(u){sons.set(k,u);if(sons.size>60){const[o,w]=sons.entries().next().value;sons.delete(o);if(w!==au.src)URL.revokeObjectURL(w)}}return u}).finally(()=>demandes.delete(k)));return demandes.get(k)}
+async function charge(i,v){
+  let c=null,b=null;try{c=await caches.open('coran-voix-1');b=await(await c.match(url(i,v)))?.blob()}catch{}
+  for(const u of[url(i,v),alt(i,v)]){if(b)break;const H=new URL(u).host;if(Date.now()<(bloque.get(H)||0))continue;
+    try{const r=await fetch(u,{signal:AbortSignal.timeout?.(20000)});if(r.ok){b=await r.blob();if(b.size<500)b=null;else c?.put(url(i,v),new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{})}}catch{bloque.set(H,Date.now()+60000)}}
+  return b?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null;
 }
-const play=u=>{au.src=u;au.play().catch(e=>{if(e.name==='NotAllowedError'&&run){run.on=false;msg='Touche le bouton pour lancer le son';show()}})};
-au.onerror=()=>{if(!run||!au.getAttribute('src'))return;if(!second){second=true;return play(alt(run.n))}run.on=false;msg="Le son n'a pas pu se charger. Il faut internet pour écouter.";show()};
-au.onended=()=>{if(!run)return;if(run.i<C.one)run.i++;else{run.i=1;if(run.n<run.b)run.n++;else if(run.j<run.all){run.j++;run.n=run.a}else return stop()}
-  timer=setTimeout(step,C.gap*(au.duration||0)*1000)};
+function stop(){clearTimeout(timer);const r=run;run=null;if(r)au.pause();mark(-1);show()}
+function start(a,b,all){clearTimeout(timer);au.pause();unlock();msg='';run={a,b,all,n:a,i:1,j:1,on:true,k:0};step()}
+async function step(){
+  const r=run,i=r.n,k=++r.k;r.attend=true;r.reste=[];if(cur===q&&!vEl(i))await goTo(i);if(run!==r||r.k!==k)return;mark(i);
+  const e=vEl(i,cur);if(e){const b=e.getBoundingClientRect(),w=vr();if(b.top<w.top||b.bottom>w.bottom){m.scrollTop+=b.top-w.top-12;still()}}
+  if(!APP){msg="La voix marchera dans l'app installée";run.on=false;return show()}
+  const t=setTimeout(()=>{if(run===r&&r.k===k&&r.attend){msg='Je charge la voix…';show()}},250);show();
+  const u=await son(i);clearTimeout(t);if(run!==r||r.k!==k)return;
+  r.reste=u?[]:[url(i),alt(i)];joue(u||r.reste.shift());
+  if(r.n<r.b)son(r.n+1).catch(()=>{}); // le suivant est prêt d'avance
+}
+function joue(u){const r=run;if(!r)return;r.attend=false;r.fin=false;r.vu=-1;r.depuis=Date.now();msg='';
+  if(au.src===u){try{au.currentTime=0}catch{}}else au.src=u;
+  if(r.on)lance();show()}
+function lance(){const r=run;au.play().then(()=>{ouvert=true},e=>{if(run===r&&e.name==='NotAllowedError'){r.on=false;msg='Touche le bouton lecture';show()}})}
+function rate(){const r=run;if(!r||r.attend)return;if(r.reste.length)return joue(r.reste.shift());r.on=false;r.attend=true;msg=navigator.onLine?"Ce verset n'a pas pu se charger. Touche-le encore une fois.":'Il faut internet pour un verset jamais écouté.';show()}
+function suivant(){const r=run;if(!r||r.attend||r.fin)return;r.fin=true;
+  if(r.i<C.one)r.i++;else{r.i=1;if(r.n<r.b)r.n++;else if(r.j<r.all){r.j++;r.n=r.a}else return stop()}
+  r.attend=true;clearTimeout(timer);timer=setTimeout(()=>{if(run===r&&r.on)step()},C.gap*(au.duration||0)*1000);show()}
+au.onerror=()=>{if(au.src!==SIL)rate()};
+au.onended=()=>{if(au.src!==SIL)suivant()};
+// filet de sécurité : l'iPad oublie parfois de dire qu'un son est fini, ou le met en pause tout seul
+setInterval(()=>{const r=run;if(!r?.on||r.attend||r.fin||au.src===SIL)return;
+  if(au.ended||au.duration&&au.currentTime>=au.duration-.05)return suivant();
+  if(au.currentTime!==r.vu){r.vu=au.currentTime;r.depuis=Date.now();return}
+  const t=Date.now()-r.depuis;if(au.paused&&t>700&&t<3000)lance();else if(t>9000)rate()},400);
 function show(){
-  const on=run?.on;$('ic').setAttribute('d',on?'M5 3h5v18H5zM14 3h5v18h-5z':'M6 2.5v19L21.5 12z');$('pl').setAttribute('aria-label',on?'Arrêter':'Écouter le passage');
-  $('l1').textContent=run||cur===dq?`Verset ${ayaOf(run?run.n:dayV())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`;
+  const on=run?.on;$('ic').setAttribute('d',on?'M5 3h5v18H5zM14 3h5v18h-5z':'M6 2.5v19L21.5 12z');$('pl').setAttribute('aria-label',on?'Mettre en pause':'Écouter');
+  $('l1').textContent=(run&&!on&&!msg?'En pause, ':'')+(run||cur===dq?`Verset ${ayaOf(run?run.n:dayV())}`:ra===rb?`Verset ${ra}`:`Versets ${ra} à ${rb}`);
   const p=[];if(on){if(C.one>1)p.push(`répétition ${run.i} sur ${C.one}`);if(run.all>1)p.push(`passage ${run.j} sur ${run.all}`)}else{if(C.one>1)p.push(`chaque verset ${C.one} fois`);if(C.all>1&&cur===q)p.push(`passage ${C.all} fois`)}
   $('l2').textContent=msg||p.join(', ')||VOIX[C.voix][0];
 }
 const info=t=>{msg=t;show()};
-$('pl').onclick=()=>run?.on?stop():cur===dq?start(dayV(),dayV(),1):start(S[ps][2]+ra-1,S[ps][2]+rb-1,C.all);
-const tap=v=>{if(Date.now()-pinchEnd>350){const i=+v.dataset.i,s=suraOf(i);if(cur===q&&s!==ps)range(s);start(i,i,1)}};
-q.onclick=dq.onclick=e=>{const v=e.target.closest('.v');if(v)tap(v)};
+$('pl').onclick=()=>run?.on?(run.on=false,clearTimeout(timer),au.pause(),show()):run?(unlock(),msg='',run.on=true,run.attend?step():lance(),show()):cur===dq?start(dayV(),dayV(),1):start(S[ps][2]+ra-1,S[ps][2]+rb-1,C.all);
+const tap=v=>{if(Date.now()-pinchEnd>350){const i=+v.dataset.i,s=suraOf(i);if(cur===q&&s!==ps)range(s);start(i,i,cur===q?C.all:1)}};
+// le verset touché : le mot sous le doigt, sinon le mot le plus proche sur la même ligne
+const proche=(r,x,y)=>{let b=null,d=90;for(const w of r.querySelectorAll('.v i,.v em')){const R=w.getBoundingClientRect();if(y<R.top||y>=R.bottom)continue;const k=x<R.left?R.left-x:x>R.right?x-R.right:0;if(k<d){d=k;b=w}}return b};
+q.onclick=dq.onclick=e=>{const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
 q.onkeydown=dq.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.v')){e.preventDefault();tap(e.target)}};
 $('rec').innerHTML=VOIX.map((v,k)=>`<button class="tg" id="vx${k}">${v[0]}</button>`).join('');
 VOIX.forEach((_,k)=>$('vx'+k).onclick=()=>{C.voix=k;stop();fields();save()});
@@ -167,7 +196,7 @@ const get=k=>k==='a'?ra:k==='b'?rb:C[k],put=(k,v)=>k==='a'?ra=v:k==='b'?rb=v:C[k
 $('stp').innerHTML=F.map(([k,l])=>`<div id="f-${k}"><label id="lb-${k}">${l}</label><button id="${k}-" aria-label="${l} : moins">−</button><output id="o-${k}" aria-labelledby="lb-${k}"></output><button id="${k}+" aria-label="${l} : plus">+</button></div>`).join('');
 function fields(){if(ps<0)return;for(const[k,,lo_,hi_,,u]of F){const v=get(k);$('o-'+k).textContent=k==='gap'&&!v?'non':(v+'').replace('.',',')+(u||'');$(k+'-').disabled=v<=lo_();$(k+'+').disabled=v>=hi_()}VOIX.forEach((_,k)=>$('vx'+k).setAttribute('aria-pressed',k===C.voix))}
 for(const[k,,lo_,hi_,sp]of F)for(const d of[-1,1]){const b=$(k+(d<0?'-':'+'));let h=0,n=0;
-  const go=()=>{put(k,Math.max(lo_(),Math.min(hi_(),get(k)+d*sp)));if((k==='a'||k==='b')&&run)stop();fields();show()};
+  const go=()=>{put(k,Math.max(lo_(),Math.min(hi_(),get(k)+d*sp)));if((k==='a'||k==='b')&&run)stop();if(k==='all'&&run&&cur===q)run.all=C.all;fields();show()};
   const end=()=>{clearTimeout(h);h=0;save()},rep=()=>{go();n++;h=setTimeout(rep,n<8?140:35)}; // appui long = défilement rapide
   b.onpointerdown=()=>{n=0;h=setTimeout(rep,400)};b.onpointerup=b.onpointerleave=b.onpointercancel=end;b.onclick=()=>{if(!n)go();n=0;save()}}
 $('rep').onclick=()=>{const o=$('set').hidden;$('set').hidden=!o;$('rep').setAttribute('aria-expanded',o)};
@@ -188,7 +217,7 @@ $('lu').onclick=()=>{C.lu=C.lu.includes(day)?C.lu.filter(x=>x!==day):[...C.lu,da
 /* ---------- Récitation ---------- */
 const ERR={wrong_word:'Mot incorrect',omitted_word:'Mot oublié',added_word:'Mot en trop',skipped_passage:'Passage sauté',short_vowel:'Voyelle courte à revoir',long_vowel:'Voyelle longue à revoir',vowel_length:'Longueur de la voyelle',missing_shadda:'Shadda manquante',madd_natural:'Madd',tafkheem:'Tafkhim, lettre lourde ou légère',ghunna:'Ghunnah',qalqalah:'Qalqalah',consonant_h_ha:'ه et ح confondus',consonant_ain_hamza:'ع et ء confondus',consonant_sad_sin:'ص et س confondus',consonant_dad_dal:'ض et د confondus',consonant_ta_ta:'ط et ت confondus',consonant_qaf_kaf:'ق et ك confondus',consonant_dhal_zay:'ذ et ز confondus',consonant_tha_sin:'ث et س confondus',consonant_zha_dhal:'ظ et ذ confondus',consonant_kha_ha:'خ et ح confondus',consonant_shin_sin:'ش et س confondus'};
 const MEM=['wrong_word','omitted_word','added_word','skipped_passage'];
-let sess=null,mic=null,til=null,mod=null,rend=0,rlast=0,errs=new Map(),done=0,demo=0,rg=0;
+let sess=null,til=null,mod=null,rend=0,rlast=0,errs=new Map(),done=0,demo=0,rg=0;
 const vid=w=>S[w.surah-1][2]+w.ayah-1,wEl=w=>vEl(vid(w),rq)?.querySelector(`i[data-w="${w.word}"]`);
 async function passage(){ // sourate vide à partir du verset choisi
   const g=++rg,s=suraOf(C.rv);rend=S[s][2]+S[s][1]-1;errs.clear();done=0;curW=null;log();where(C.rv);
@@ -196,7 +225,26 @@ async function passage(){ // sourate vide à partir du verset choisi
   if(g!==rg)return;rq.replaceChildren(page(p,C.rv,rend));rlast=p;bars(true);m.scrollTop=0;still();more(p+1);say();
 }
 async function more(to){to=Math.min(to,V[rend][0]);const g=rg;while(rlast<to){const p=rlast+1;try{await font(p)}catch{return}if(g!==rg||rlast>=p)return;rq.append(page(p,C.rv,rend));rlast=p}}
-function beep(){try{const c=beep.c??=new AudioContext();c.resume();[[520,0],[390,.13]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(0,c.currentTime+t);g.gain.linearRampToValueAtTime(.35,c.currentTime+t+.015);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch{}}
+let AC=null;const ctx=()=>{if(!AC||AC.state==='closed')AC=new AudioContext();AC.resume().catch(()=>{});return AC}; // un seul moteur audio, pour le micro et le signal
+function beep(){try{const c=ctx();[[520,0],[390,.13]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(0,c.currentTime+t);g.gain.linearRampToValueAtTime(.35,c.currentTime+t+.015);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch{}}
+const dans=(p,ms,v)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(v),ms))]);
+const TAP=`registerProcessor('mc-tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0]&&i[0][0];if(c){this.b.set(c,this.n);this.n+=c.length;if(this.n>=2048){this.port.postMessage(this.b.slice(0));this.n=0}}return true}})`;
+/* Le micro. Sur iPad, le système peut couper le moteur audio au moment où le micro s'ouvre :
+   on vérifie donc que le son arrive vraiment, et on relance sinon. */
+function ouvreMicro(){
+  AS('play-and-record');const c0=ctx(),gum=x=>navigator.mediaDevices.getUserMedia({audio:x}),flux=navigator.mediaDevices?gum({channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}).catch(e=>{if(e.name==='NotAllowedError')throw e;return gum(true)}):Promise.reject(Object.assign(Error('pas de micro'),{name:'NotFoundError'}));
+  const M={pousse:null,blocs:0,dernier:0,db:-99,max:-99,hz:0,essais:0,etat:()=>AC?.state};let stream=null,noeuds=[];
+  const recu=x=>{M.blocs++;M.dernier=Date.now();let s=0;for(let k=0;k<x.length;k++)s+=x[k]*x[k];M.db=10*Math.log10(s/x.length+1e-12);M.max=Math.max(M.db,M.max-.12);$('mic').style.setProperty('--lv',Math.max(0,Math.min(1,(M.db+58)/40)).toFixed(2));M.pousse?.(x,M.hz)};
+  const branche=async c=>{noeuds.forEach(n=>{try{n.disconnect()}catch{}});M.hz=c.sampleRate;const src=c.createMediaStreamSource(stream),mute=c.createGain();mute.gain.value=0;mute.connect(c.destination);let n=null;
+    try{if(!c.mcTap){const u=URL.createObjectURL(new Blob([TAP],{type:'application/javascript'}));if(await dans(c.audioWorklet.addModule(u).then(()=>1),3000,0)!==1)throw 0;c.mcTap=true}
+      n=new AudioWorkletNode(c,'mc-tap');n.port.onmessage=e=>recu(e.data)}
+    catch{n=c.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>recu(e.inputBuffer.getChannelData(0).slice(0));M.secours=true}
+    src.connect(n);n.connect(mute);noeuds=[src,n,mute];M.dernier=Date.now()};
+  M.relance=async()=>{M.essais++;if(M.essais>1){try{await AC.close()}catch{}AC=null}const c=ctx();await dans(c.resume(),600);await branche(c)};
+  M.pret=(async()=>{stream=await flux;stream.getAudioTracks()[0].onended=()=>{M.perdu=true};await dans(c0.resume(),600);if(c0.state!=='running'){try{c0.close()}catch{}AC=null;ctx();await dans(AC.resume(),600)}await branche(AC);return M})();
+  M.ferme=()=>{M.pousse=null;noeuds.forEach(n=>{try{n.disconnect()}catch{}});flux.then(x=>x.getTracks().forEach(t=>t.stop()),()=>{});$('mic').style.setProperty('--lv',0);AS('playback')};
+  return M;
+}
 const cmp=(a,b)=>a.surah-b.surah||a.ayah-b.ayah||a.word-b.word;
 let curW=null;
 function reveal(a,b){ // dévoile les mots reconnus
@@ -233,46 +281,59 @@ async function log(){ // les plus récentes en haut
   $('log').innerHTML=L.map(e=>item(vid(e.location),e.location.word,e.errorClass,why(e),`Verset ${e.location.ayah}`)).join('')||'<li><small>Aucune erreur pour le moment</small></li>';
   const H=[...C.hist].reverse();$('ph').hidden=!H.length;$('past').innerHTML=H.map(([i,w,c,d,t])=>item(i,w,c,d,`${S[suraOf(i)][0]}, verset ${ayaOf(i)}, le ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`)).join('');
 }
-$('eb').onclick=()=>{const o=$('er').hidden;$('er').hidden=!o;$('eb').setAttribute('aria-expanded',o);log()};
+$('eb').onclick=()=>{const o=$('er').hidden;$('er').hidden=!o;$('eb').setAttribute('aria-expanded',o);log();diag()};
 $('er').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||sess||wait)return;C.rv=+b.dataset.i;save();$('eb').click();passage()};
 $('ef').onclick=()=>{C.hist=[];save();log()};
+let tic=0,mi=null,lag=0,entendu=0,etat='';
 function say(t,d){
-  $('mic').classList.toggle('rec',!!sess||!!demo);$('mic').setAttribute('aria-label',sess||demo?'Arrêter':'Réciter');
+  $('mic').classList.toggle('rec',!!sess||!!demo);$('mic').classList.toggle('att',wait&&!sess);$('mic').setAttribute('aria-label',sess||demo?'Arrêter':'Réciter');
   const n=errs.size,e=n?`${n} erreur${n>1?'s':''}`:'aucune erreur';
-  $('r1').textContent=(t||(demo?'Exemple, pas ta récitation':sess?"Je t'écoute":done?'Terminé':APP?'Touche le micro et récite':'Voir un exemple'))+' ';
+  $('r1').textContent=(t||(demo?'Exemple, pas ta récitation':sess?etat||'Récite, je t\'écoute':done?'Terminé':APP?'Touche le micro et récite':'Voir un exemple'))+' ';
   $('r2').textContent=d||(sess||demo||done?`${done} mots, ${e}`:APP?'':"Ta vraie récitation marchera dans l'app installée");
 }
+const diag=()=>{$('dg2').textContent=`Version 7. Moteur : ${til?til.model?.tier+' '+til.model?.backend:lp?'en cours':'non chargé'}. Micro : ${mi?`${mi.etat()}, ${mi.hz} Hz, ${mi.blocs} blocs, niveau ${Math.round(mi.db)} dB${mi.secours?', secours':''}, relances ${mi.essais}`:'fermé'}. Retard ${(lag/1000).toFixed(1)} s. ${derr}`};
+let derr='';const faute=(o,e)=>{derr=`${o} : ${e?.name||''} ${e?.message||e}`.slice(0,220);console.error(o,e)};
+function veille(){ // surveille l'écoute et dit ce qui se passe
+  diag();if(!sess||!mi||wait)return;const muet=Date.now()-mi.dernier;
+  if(mi.perdu)return stopRec().then(()=>say("Le micro a été coupé",'Touche-le pour reprendre'));
+  if(muet>1800){if(mi.essais<3){etat='Je relance le micro';say();mi.dernier=Date.now();return mi.relance().catch(e=>faute('relance',e))}etat="Le micro ne m'envoie aucun son";return say(null,"Ferme complètement l'app, rouvre-la et réessaie")}
+  if(mi.db>-50)entendu++;
+  if(mi.blocs>70&&mi.max<-62){etat="Je ne t'entends pas";return say(null,"Rapproche-toi de l'iPad")}
+  if(lag>6000)etat='Continue, je te rattrape';
+  else if(!done&&entendu>24){etat='Je t\'entends, mais je ne reconnais pas le passage';return say(null,`Choisis la sourate en haut et commence au verset ${ayaOf(C.rv)}`)}
+  else etat='';say();
+}
 const need=()=>mod??=import('./tilawa.js').catch(e=>{mod=null;throw e});
-let lp=null; // le moteur se charge une fois, puis il est gardé sur l'appareil
+let lp=null,wait=false,lockS=null,av=0; // le moteur se charge une fois, puis il est gardé sur l'appareil
 const engine=()=>lp??=(async()=>{
-  const{createTilawa}=await need();$('pb').hidden=false;
-  til=await createTilawa({telemetry:false,tier:'auto',onProgress:p=>{const f=p.fraction??0;$('pb').firstElementChild.style.width=f*100+'%';if(cur===rq&&!sess)say(wait?'Ça démarre tout seul dans un instant':'Je prépare l\'écoute',`${Math.round(f*100)} %`)}});
+  const{createTilawa}=await need();$('pb').hidden=false;av=0;
+  til=await createTilawa({telemetry:false,tier:'lite',assetBase:new URL('ecoute/',location).href,onProgress:p=>{av=Math.max(av,p.fraction??0);$('pb').firstElementChild.style.width=av*100+'%';if(cur===rq&&!sess)say(wait?"Attends, l'écoute se prépare":"Je prépare l'écoute",av<.99?`${Math.round(av*100)} %`:'Presque prêt')}});
   C.eng=true;save();
-})().catch(e=>{lp=null;throw e}).finally(()=>{$('pb').hidden=true});
-let wait=false,M0=null,lockS=null;
+})().catch(e=>{lp=null;faute('moteur',e);throw e}).finally(()=>{$('pb').hidden=true;diag()});
 async function stopRec(){
-  if(!sess||wait)return;wait=true;const s=sess;say("Je termine l'analyse",'Un instant');try{await mic?.stop()}catch{}s.dispose?.();sess=mic=null;wait=false;lockS?.release?.().catch(()=>{});lockS=null;curW?.classList.remove('cu');
+  if(!sess||wait)return;wait=true;clearInterval(tic);const s=sess;mi?.ferme();say("Je termine l'analyse",'Un instant');
+  try{await dans(s.end(),8000)}catch(e){faute('fin',e)}s.dispose?.();sess=null;wait=false;lockS?.release?.().catch(()=>{});lockS=null;curW?.classList.remove('cu');etat='';
   if(errs.size){C.hist=[...C.hist,...[...errs.values()].map(e=>[vid(e.location),e.location.word,e.errorClass,why(e),Date.now()])].slice(-100);save()}
-  log();say();
+  log();say();diag();
 }
 $('mic').onclick=async()=>{
   if(wait)return;if(demo)return endDemo();if(sess)return stopRec();if(!APP)return runDemo();
-  wait=true;let pre=null; // iPad : le micro et le son doivent s'ouvrir dans le geste même
-  try{(beep.c??=new AudioContext()).resume()}catch{}
-  try{pre=M0?.prepareMicrophone()}catch{}
-  try{if(!til){say('Ça démarre tout seul dans un instant');await engine()}}catch(e){console.error(e);pre?.release();wait=false;return say("L'écoute n'a pas pu se charger",'Vérifie ta connexion et réessaie')}
-  if(cur!==rq){pre?.release();wait=false;return}
-  await begin(pre);wait=false;
-};
-async function begin(pre){
+  stop();wait=true;derr='';const N=mi=ouvreMicro(); // dans le geste même, sinon l'iPad refuse
+  say("Attends, l'écoute se prépare",'');
+  const rate=(t,d)=>{N.ferme();sess?.dispose?.();sess=null;wait=false;clearInterval(tic);say(t,d);diag()};
+  try{await N.pret}catch(e){faute('micro',e);return e.name==='NotAllowedError'?rate('Le micro est refusé',"Réglages de l'iPad > Apps > Safari > Micro, puis réessaie"):rate("Le micro ne s'est pas ouvert",'Touche-le encore une fois')}
+  try{if(!til)await engine()}catch{return rate("L'écoute n'a pas pu se charger",'Vérifie ta connexion et réessaie')}
+  if(cur!==rq)return rate();
   try{
     if(done||errs.size)await passage();const s=suraOf(C.rv);
-    sess=til.startMemorization({surah:s+1,fromAyah:ayaOf(C.rv),toAyah:S[s][1]},{confirm:{after:'next-word'},pronunciation:C.rt});
-    sess.subscribe(onEvent);mic=await til.listen(sess,pre?{prepared:pre}:{});say();
+    sess=til.startMemorization({surah:s+1,fromAyah:ayaOf(C.rv),toAyah:S[s][1]},{confirm:{after:'next-word'},pronunciation:C.rt});const moi=sess;
+    sess.subscribe(e=>{if(sess===moi)try{onEvent(e)}catch(x){faute('affichage',x)}});
+    lag=0;entendu=0;etat='';N.max=-99;N.blocs=0;
+    N.pousse=(x,hz)=>{const ms=x.length/hz*1000;lag+=ms;moi.pushAudio(x,hz).then(()=>{lag-=ms},e=>{lag-=ms;if(sess===moi&&e.name!=='SessionEndedError'){faute('analyse',e);rate("L'écoute s'est arrêtée",'Touche le micro pour reprendre')}})};
+    wait=false;tic=setInterval(veille,500);say();
     navigator.wakeLock?.request('screen').then(l=>lockS=l).catch(()=>{});
-  }catch(e){pre?.release();sess?.dispose?.();sess=mic=null;console.error(e);
-    say(e.reason==='denied'?'Le micro est refusé':"Le micro ne s'est pas ouvert",e.reason==='denied'?'Autorise-le dans Réglages, puis réessaie':'Touche le micro encore une fois')}
-}
+  }catch(e){faute('session',e);rate("L'écoute n'a pas démarré",'Touche le micro encore une fois')}
+};
 async function runDemo(){
   C.rv=S[111][2];await passage();demo=1;say();const w=(ayah,word)=>({surah:112,ayah,word}),go=(a,b)=>onEvent({type:'position',state:'locked',observed:[{word:w(a,b),span:{start:w(1,1),end:w(a,b)}}]});
   const er=(id,c,a,b,x)=>onEvent({type:'checker',id,state:'confirmed',errorClass:c,location:w(a,b),...x});
@@ -295,7 +356,7 @@ async function tab(k){
   if(k===0){where(C.vid);q.firstChild?(m.scrollTop=keepTop,still()):goTo(C.vid)}bars(true);
   if(k===1){day=today();drawDay()}
   if(k===2){hid($('eye').getAttribute('aria-pressed')==='true');$('rt').setAttribute('aria-checked',C.rt);rq.firstChild?(where(C.rv),log(),say()):passage();
-    if(APP)need().then(x=>{M0=x;if(C.eng&&!til)engine().then(()=>{if(!sess&&!wait)say()},()=>{if(!wait)say()})}).catch(()=>{})}
+    if(APP&&!til)engine().then(()=>{if(!sess&&!wait)say()},()=>{if(!wait)say("L'écoute n'a pas pu se charger",'Touche le micro pour réessayer')})}
 }
 ['t1','t2','t3'].forEach((e,k)=>$(e).onclick=()=>tab(k));
 
