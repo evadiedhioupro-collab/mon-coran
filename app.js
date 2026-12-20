@@ -268,13 +268,20 @@ const tap=v=>{if(Date.now()-pinchEnd<350)return;sel=null;const i=+v.dataset.i,s=
   start(i,S[s][2]+(dans?rb:S[s][1])-1,dans?C.all:1,S[s][2]+(dans?ra:n)-1)};
 // le verset touché : le mot sous le doigt, sinon le mot le plus proche sur la même ligne
 const proche=(r,x,y)=>{let b=null,d=90;for(const w of r.querySelectorAll('.v i,.v em')){const R=w.getBoundingClientRect();if(y<R.top||y>=R.bottom)continue;const k=x<R.left?R.left-x:x>R.right?x-R.right:0;if(k<d){d=k;b=w}}return b};
-q.onclick=dq.onclick=e=>{if(lpf){lpf=0;return}const bs=e.target.closest('.bsm[data-s]');if(bs&&e.currentTarget===q)return tap({dataset:{i:S[+bs.dataset.s][2]}});const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
+q.onclick=dq.onclick=e=>{if(lpf||Date.now()-fermeT<600){lpf=0;return}const bs=e.target.closest('.bsm[data-s]');if(bs&&e.currentTarget===q)return tap({dataset:{i:S[+bs.dataset.s][2]}});const s=document.elementsFromPoint(e.clientX,e.clientY).find(w=>w.matches('.v i,.v em'));const v=(s||proche(e.currentTarget,e.clientX,e.clientY)||e.target).closest('.v');if(v)tap(v)};
 q.onkeydown=dq.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.v')){e.preventDefault();tap(e.target)}};
 // appui long sur un verset : menu (écouter d'ici, répéter, favori)
 let lpf=0,lpT=0,lpX=0,lpY=0,mv=-1,vmT=0;
 function isFav(i){return C.fav.some(f=>f[0]===i)}
 const favMark=i=>document.querySelectorAll(`.v[data-i="${i}"]`).forEach(e=>e.classList.toggle('fav',isFav(i)));
-function menu(i){mv=i;vmT=Date.now();$('vmt').textContent=`${S[suraOf(i)][0]}, verset ${ayaOf(i)}`;$('vm3').textContent=isFav(i)?'Retirer des favoris':'Ajouter aux favoris';$('vm').showModal()}
+const bu=$('bu');let fermeT=0;
+const etoile=i=>{const f=isFav(i);$('bu2').setAttribute('aria-pressed',f);$('bu2').setAttribute('aria-label',f?'Retirer des favoris':'Ajouter aux favoris')};
+function menu(i){mv=i;vmT=Date.now();document.querySelectorAll('.v.lp').forEach(e=>e.classList.remove('lp'));cur.querySelectorAll(`.v[data-i="${i}"]`).forEach(e=>e.classList.add('lp'));
+  etoile(i);bu.setAttribute('aria-label',`${S[suraOf(i)][0]}, verset ${ayaOf(i)}`);bu.hidden=false;
+  const w=bu.offsetWidth,hb=bu.offsetHeight,z=vr(),x=Math.max(12,Math.min(innerWidth-w-12,lpX-w/2));let y=lpY-hb-34;const dessous=y<z.top+4;if(dessous)y=Math.min(lpY+34,innerHeight-hb-12);
+  bu.classList.toggle('dessous',dessous);bu.style.left=x+'px';bu.style.top=y+'px';bu.style.setProperty('--ax',Math.max(28,Math.min(w-28,lpX-x))+'px');bu.style.setProperty('--ox',lpX-x+'px');bu.style.setProperty('--oy',dessous?'0':'100%');
+  try{navigator.vibrate?.(10)}catch{}}
+const ferme=()=>{if(bu.hidden)return;bu.hidden=true;fermeT=Date.now();document.querySelectorAll('.v.lp').forEach(e=>e.classList.remove('lp'))};
 for(const r of[q,dq]){
   r.addEventListener('pointerdown',e=>{if(e.button)return;clearTimeout(lpT);lpf=0;lpX=e.clientX;lpY=e.clientY;
     lpT=setTimeout(()=>{if(P)return;const s=document.elementsFromPoint(lpX,lpY).find(w=>w.matches('.v i,.v em')),v=(s||proche(r,lpX,lpY))?.closest('.v');if(v){lpf=1;menu(+v.dataset.i)}},550)});
@@ -283,11 +290,11 @@ for(const r of[q,dq]){
 }
 m.addEventListener('touchstart',e=>{if(e.touches.length>1)clearTimeout(lpT)},{passive:true});
 m.addEventListener('contextmenu',e=>e.preventDefault());
-$('vm').onclick=e=>{if(e.target===$('vm')&&Date.now()-vmT>700)$('vm').close()};$('vmc').onclick=()=>$('vm').close();
-$('vm1').onclick=()=>{$('vm').close();sel=null;const v=vEl(mv,cur);if(v)tap(v)};
-$('vm2').onclick=()=>{$('vm').close();sel=null;if(cur===q&&suraOf(mv)!==ps)range(suraOf(mv));boucle=true;start(mv,mv,1)};
+document.addEventListener('pointerdown',e=>{if(!bu.hidden&&!bu.contains(e.target)&&Date.now()-vmT>300)ferme()},true);
+m.addEventListener('scroll',()=>{if(!bu.hidden&&Date.now()-vmT>500)ferme()},{passive:true});
+$('bu1').onclick=()=>{const i=mv;ferme();sel=null;const v=vEl(i,cur);if(v)tap(v)};
 const togFav=i=>{C.fav=isFav(i)?C.fav.filter(f=>f[0]!==i):[...C.fav,[i,Date.now()]];save();favMark(i);show()};
-$('vm3').onclick=()=>{$('vm').close();togFav(mv)};
+$('bu2').onclick=()=>{const i=mv;togFav(i);etoile(i);info(isFav(i)?`Verset ${ayaOf(i)} ajouté aux favoris`:`Verset ${ayaOf(i)} retiré des favoris`);setTimeout(ferme,450)};
 // la liste des favoris
 async function favs(){
   const L=[...C.fav].sort((x,y)=>y[1]-x[1]);await Promise.allSettled([...new Set(L.map(f=>V[f[0]][0]))].map(font));
@@ -424,6 +431,7 @@ function ajoute(d){
 /* ---------- Onglets ---------- */
 let keepTop=0;
 async function tab(k){
+  ferme();
   const v=[q,dq,sv][k];if(v===cur)return;if(cur===q)keepTop=m.scrollTop;sel=null;stop();
   cur=v;[q,dq,sv].forEach(e=>e.hidden=e!==cur);document.body.classList.toggle('suivi',k===2);
   $('d1').hidden=k===2;$('d2').hidden=k!==1;for(const f of['a','b','all'])$('f-'+f).hidden=k===1;msg='';show();
